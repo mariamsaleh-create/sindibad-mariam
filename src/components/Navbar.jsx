@@ -20,8 +20,8 @@ export default function Navbar() {
     },
     {
       id: "guides",
-      to: "/trips",
-      label: isArabic ? "المرشدون السياحيون" : "Tour Guides",
+      to: "/guides",
+      label: isArabic ? "المرشدون السياحيون" : "Guides",
     },
     {
       id: "connect",

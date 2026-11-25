@@ -494,6 +494,8 @@ export default function Home() {
       </section>
 
       {/* آراء المسافرين */}
+      <div className="home-bottom">
+      <section className="section container home-reviews"></section>
       <section className="section container">
         <div className="sec-head">
           <div>
@@ -563,6 +565,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
     </>
   );
 }

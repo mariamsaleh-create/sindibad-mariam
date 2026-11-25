@@ -163,7 +163,7 @@ select:focus-visible {
 
 .footer {
   background: var(--card);
-  border-top: 1px solid var(--line);
+  border-top:none;
   margin-top: 60px;
   padding: 48px 0 24px;
 }
@@ -322,4 +322,8 @@ html[data-theme="dark"] .logo img.logo-dark {
   max-width: none;
   max-height: none;
   flex-shrink: 0;
+}
+.home-bottom + .footer {
+  margin-top: 0;
+  border-top: none;
 }

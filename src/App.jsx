@@ -9,6 +9,9 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Checkout from "./pages/Checkout";
 import Overview from "./pages/admin/Overview";
+import Guides from "./pages/Guides";
+import GuideLayout from "./components/GuideLayout";
+import GuideOverview from "./pages/guide/GuideOverview";
 
 function PublicLayout() {
   return (
@@ -27,9 +30,14 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/checkout/:tripId" element={<Checkout />} />
+          <Route path="/guides" element={<Guides />} />
         </Route>
 
         <Route path="/login" element={<Login />} />
+
+        <Route path="/guide" element={<GuideLayout />}>
+          <Route index element={<GuideOverview />} />
+        </Route>
 
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Overview />} />
