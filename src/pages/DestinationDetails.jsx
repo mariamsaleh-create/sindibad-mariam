@@ -50,48 +50,35 @@ function DestinationActions({ id }) {
 }
 
 function Booking({ destination, profile, selectedTour }) {
-  const { text, price, number } = useDestinationSettings();
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
-  const [notice, setNotice] = useState("");
-  const travelers = adults + children;
-  const today = new Date();
-  const start = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
-    .map((part) => String(part).padStart(2, "0")).join("-");
-  const rate = selectedTour?.price ?? destination.price;
+  const { isArabic, text, price, number } = useDestinationSettings();
   const maxTravelers = selectedTour?.maxTravelers ?? 10;
-
+  const [travelers, setTravelers] = useState(() => Math.min(2, maxTravelers));
+  const [notice, setNotice] = useState("");
+  const rate = selectedTour?.price ?? destination.price;
+  const departure = selectedTour?.startDate ? new Date(selectedTour.startDate) : null;
+  const departureLabel = departure && !Number.isNaN(departure.getTime())
+    ? new Intl.DateTimeFormat(isArabic ? "ar-JO" : "en-US", { dateStyle: "medium" }).format(departure)
+    : text("موعد الانطلاق لسه ما تحدّد.", "Departure date to be announced.");
   return (
     <aside className="dd-sidebar">
       <form className="card dd-booking" id="plan-trip" onSubmit={(event) => {
         event.preventDefault();
-        setNotice("Your estimate is ready. Online reservations are not enabled in this preview.");
+        setNotice(text("التقدير جاهز. الحجز الإلكتروني لسه غير متاح.", "Your estimate is ready. Online reservations are not enabled in this preview."));
       }}>
         <p className="dd-book-price">{!selectedTour && text("تقدير من ", "Est. from ")}<strong>{price(rate)}</strong> / {selectedTour ? text("شخص", "person") : text("يوم", "day")}</p>
         {selectedTour && <strong>{selectedTour.title}</strong>}
         <p className="meta">{text("الأسعار تجريبية وبانتظار الاعتماد.", "Sample pricing pending approval.")}</p>
         {profile.rating && <p className="stars">★ {profile.rating} <span className="meta">({profile.reviewCount} reviews)</span></p>}
-        <fieldset className="dd-dates">
-          <legend>{text("اختَر التواريخ", "Select dates")}</legend>
-          <label>{text("من", "From")}<input type="date" required min={start} name="from" onChange={(event) => {
-            event.currentTarget.form.elements.to.min = event.currentTarget.value || start;
-          }} /></label>
-          <label>{text("إلى", "To")}<input type="date" required min={start} name="to" /></label>
+        {selectedTour && <p className="meta"><strong>{text("موعد الانطلاق", "Departure")}</strong> · {departureLabel}</p>}
+        <fieldset>
+          <legend>{text("عدد المسافرين", "Number of travelers")}</legend>
+          <div className="dd-stepper">
+            <span>{text("المسافرون", "Travelers")}</span>
+            <button type="button" aria-label={text("قلّل عدد المسافرين", "Remove one traveler")} disabled={travelers <= 1} onClick={() => setTravelers((count) => Math.max(1, count - 1))}>−</button>
+            <output aria-label={text("عدد المسافرين", "Traveler count")}>{number(travelers)}</output>
+            <button type="button" aria-label={text("زيد عدد المسافرين", "Add one traveler")} disabled={travelers >= maxTravelers} onClick={() => setTravelers((count) => Math.min(maxTravelers, count + 1))}>+</button>
+          </div>
         </fieldset>
-        <fieldset className="dd-travelers">
-          <legend>{text("المسافرون", "Travelers")}</legend>
-          {[[ "Adults", adults, setAdults, 1 ], [ "Children", children, setChildren, 0 ]].map(([label, value, setValue, min]) => (
-            <div key={label} className="dd-stepper">
-              <span>{label}</span>
-              <button type="button" aria-label={`Remove one from ${label.toLowerCase()}`} disabled={value <= min} onClick={() => setValue(value - 1)}>−</button>
-              <output aria-label={label}>{value}</output>
-              <button type="button" aria-label={`Add one to ${label.toLowerCase()}`} disabled={travelers >= maxTravelers} onClick={() => setValue(value + 1)}>+</button>
-            </div>
-          ))}
-        </fieldset>
-        <label className="dd-expedition-type">{text("نوع الرحلة", "Expedition type")}
-          <select name="type"><option>{text("مجموعة صغيرة", "Small group")}</option><option>{text("رحلة خاصة", "Private")}</option></select>
-        </label>
         <div className="dd-estimate">
           <span>{selectedTour ? text("التكلفة التقديرية للرحلة", "Estimated trip total") : text("التكلفة اليومية التقديرية", "Estimated daily total")}<small>{price(rate)} × {number(travelers)} {text("مسافر", "travelers")}</small></span>
           <output>{price(rate * travelers)}</output>

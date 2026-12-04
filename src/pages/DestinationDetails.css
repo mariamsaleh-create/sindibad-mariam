@@ -262,10 +262,7 @@
 .dd-book-price { color: var(--dd-warm-text); }
 .dd-book-price strong { font-size: 2rem; }
 .dd-booking fieldset { min-width: 0; border: 0; }
-.dd-booking legend, .dd-expedition-type { font-weight: 700; font-size: 0.85rem; }
-.dd-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.dd-dates label { font-size: 0.77rem; }
-.dd-booking input, .dd-booking select { display: block; width: 100%; min-width: 0; border: 1px solid #b7c4ce; border-radius: 8px; padding: 6px 7px; color: var(--navy); background: white; font: inherit; margin-top: 3px; }
+.dd-booking legend { font-weight: 700; font-size: 0.85rem; }
 .dd-stepper { display: grid; grid-template-columns: 1fr 26px 28px 26px; gap: 6px; align-items: center; margin-top: 5px; font-size: 0.85rem; }
 .dd-stepper output { text-align: center; }
 .dd-stepper button { height: 26px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: #075e89; }
@@ -321,12 +318,6 @@
 :root[data-theme="dark"] .dd-page :is(.dd-dossier, .dd-outline, .dd-stepper button, .pill, .avatar) {
   background: #293d54;
   color: #a4e4ff;
-}
-
-:root[data-theme="dark"] .dd-booking :is(input, select) {
-  background: var(--bg);
-  color: var(--ink);
-  border-color: var(--line);
 }
 
 :root[data-theme="dark"] .dd-map {

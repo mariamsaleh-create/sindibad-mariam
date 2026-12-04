@@ -432,18 +432,94 @@
   width: auto;
   display: block;
 }
-
-#local-guides { scroll-margin-top: 75px; }
-
-.section.trip-listings-page {
-  min-height: 42vh;
-  padding-block: clamp(32px, 6vw, 72px) 18px;
+.home-bottom {
+  margin-top: 48px;
+  padding-bottom: 48px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
 }
-.trip-listings-offline { max-width: 560px; }
-.trip-listings-actions {
-  display: flex;
-  flex-wrap: wrap;
+.home-bottom .home-reviews {
+  margin-top: 0;
+  padding-top: 32px;
+  border-top: none;
+}
+.search.home-trip-search {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-radius: 20px;
+}
+
+.search.home-trip-search:focus-within {
+  outline: none;
+}
+
+.search.home-trip-search input:focus-visible {
+  outline: 1px solid #46718f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .search.home-trip-search {
+    grid-template-columns: 1fr;
+  }
+}
+.home-trip-search label {
+  position: relative;
+  top: -4px;
+}
+.home-approach {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 10px 20px;
-  margin-top: 12px;
+  gap: clamp(28px, 5vw, 72px);
 }
+
+.home-approach-photo {
+  display: block;
+  width: 100%;
+  height: 460px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.home-approach-content h2 {
+  max-width: 480px;
+  margin-bottom: 16px;
+  font-size: clamp(28px, 3.5vw, 40px);
+  line-height: 1.25;
+}
+
+.home-approach-intro {
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 28px;
+}
+
+.home-approach-points > div {
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.home-approach-points dt {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.home-approach-points dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+@media (max-width: 700px) {
+  .home-approach {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .home-approach-photo {
+    height: 280px;
+  }
+}
+#local-guides { scroll-margin-top: 85px; }
