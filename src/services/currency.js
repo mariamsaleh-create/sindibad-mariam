@@ -1,5 +1,5 @@
 const API_URL = "https://open.er-api.com/v6/latest/USD";
-const CURRENCIES = ["USD", "JOD", "SAR", "EUR"];
+export const CURRENCIES = ["USD", "JOD"];
 
 let cachedRates = null;
 let cacheExpiresAt = 0;
@@ -29,10 +29,7 @@ export async function loadExchangeRates() {
 
       const data = await response.json();
 
-      if (
-        data.result !== "success" ||
-        data.base_code !== "USD"
-      ) {
+      if (data.result !== "success" || data.base_code !== "USD") {
         throw new Error("Invalid exchange rate response");
       }
 
@@ -71,11 +68,8 @@ export function formatPrice(amountUSD, currency, language, rates) {
     return null;
   }
 
-  return new Intl.NumberFormat(
-    language === "ar" ? "ar-JO" : "en-US",
-    {
-      style: "currency",
-      currency,
-    }
-  ).format(amountUSD * rate);
+  return new Intl.NumberFormat(language === "ar" ? "ar-JO" : "en-US", {
+    style: "currency",
+    currency,
+  }).format(amountUSD * rate);
 }

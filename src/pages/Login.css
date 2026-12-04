@@ -37,13 +37,21 @@
     url("/images/login-bg.png") center/cover,
     #2a1d14;
 }
+.lg-logo {
+  display: flex;
+  align-items: center;
+  width: 190px;
+  height: 72px;
+  align-self: flex-start;
+}
+
 .lg-logo img {
-  height: 38px;
-  width: auto;
   display: block;
-  background: #fff;
-  padding: 6px 12px;
-  border-radius: 12px;
+  width: 100%;
+  height: auto;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
 }
 .lg-badge {
   display: inline-block;
@@ -323,4 +331,24 @@
   .lg-panel {
     padding: 20px 16px;
   }
+}
+
+/* Match the home page theme control. */
+.lg-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--lg-line);
+  background: var(--lg-card);
+  color: var(--lg-text);
+}
+.lg-theme-toggle svg { display: block; }
+.lg-theme-toggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
 }

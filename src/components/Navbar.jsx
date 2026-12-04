@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import UserMenu from "./UserMenu";
 import SiteSettings from "./SiteSettings";
+import NotificationBell from "./NotificationBell";
 
 export default function Navbar() {
   const { isArabic } = useSettings();
@@ -9,30 +10,21 @@ export default function Navbar() {
   const links = [
     { id: "home", to: "/", label: isArabic ? "الرئيسية" : "Home" },
     {
-      id: "destinations",
+      id: "Category",
       to: "/explore",
-      label: isArabic ? "الوجهات" : "Destinations",
+      label: isArabic ? "التصنيفات" : "Category",
     },
     {
       id: "tours",
-      to: "/explore",
-      label: isArabic ? "الجولات" : "Tours",
+      to: "/tours",
+      label: isArabic ? "الرحلات" : "Tours",
     },
     {
-      id: "guides",
-      to: "/guides",
-      label: isArabic ? "المرشدون السياحيون" : "Guides",
-    },
-    {
-      id: "connect",
-      to: "/guides",
-      label: isArabic ? "تواصل معنا" : "Connect",
-    },
-    {
-      id: "about",
-      to: "/about",
-      label: isArabic ? "من نحن" : "About Us",
-    },
+  id: "guides",
+  to: "/guides",
+  label: isArabic ? "المرشدون السياحيون" : "Guides",
+},
+    
   ];
 
   return (
@@ -65,6 +57,7 @@ export default function Navbar() {
         <div className="nav-actions">
           <SiteSettings />
 
+          <NotificationBell />
           <UserMenu />
 
           <Link to="/register" className="btn btn-amber">

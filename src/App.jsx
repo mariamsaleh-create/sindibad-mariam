@@ -4,14 +4,27 @@ import { SettingsProvider } from "./context/SettingsContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import AdminLayout from "./components/AdminLayout";
+import GuideLayout from "./components/GuideLayout";
 
 import Home from "./pages/Home";
+import Profile from "./pages/Profile";
 import Login from "./pages/Login";
 import Checkout from "./pages/Checkout";
+import Guides, { GuideDetails } from "./pages/Guides";
+import Tours, { TourDetails } from "./pages/Tours";
+import Register from "./pages/Register";
+
 import Overview from "./pages/admin/Overview";
-import Guides from "./pages/Guides";
-import GuideLayout from "./components/GuideLayout";
+import ManageTrips from "./pages/admin/ManageTrips";
+import {
+  BookingFollowUp,
+  GuideApprovals,
+  ManageCategories,
+} from "./pages/admin/AdminOperations";
 import GuideOverview from "./pages/guide/GuideOverview";
+
+import Explore from "./pages/Explore";
+import DestinationDetails from "./pages/DestinationDetails";
 
 function PublicLayout() {
   return (
@@ -29,18 +42,34 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/checkout/:tripId" element={<Checkout />} />
           <Route path="/guides" element={<Guides />} />
+          <Route path="/guides/:guideId" element={<GuideDetails />} />
+
+          <Route path="/tours" element={<Tours />} />
+          <Route path="/tours/:tourId" element={<TourDetails />} />
         </Route>
 
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
         <Route path="/guide" element={<GuideLayout />}>
           <Route index element={<GuideOverview />} />
         </Route>
 
+        <Route path="/explore" element={<Explore />} />
+        <Route
+          path="/explore/:destinationId"
+          element={<DestinationDetails />}
+        />
+
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Overview />} />
+          <Route path="trips" element={<ManageTrips />} />
+          <Route path="categories" element={<ManageCategories />} />
+          <Route path="guides" element={<GuideApprovals />} />
+          <Route path="bookings" element={<BookingFollowUp />} />
           <Route path="*" element={<p>Coming soon</p>} />
         </Route>
       </Routes>

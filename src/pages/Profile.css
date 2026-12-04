@@ -1,0 +1,141 @@
+.pf-page {
+  padding-block: clamp(28px, 5vw, 60px);
+  color: var(--ink);
+}
+.pf-heading {
+  margin-bottom: 28px;
+}
+.pf-heading h1 {
+  font-size: clamp(28px, 4vw, 38px);
+  margin-bottom: 8px;
+}
+.pf-heading p,
+.pf-muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.pf-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  gap: 28px;
+  align-items: start;
+}
+.pf-photo,
+.pf-details {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  min-width: 0;
+}
+.pf-layout h2 {
+  font-size: 20px;
+  margin-bottom: 24px;
+}
+.pf-avatar {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  margin-bottom: 20px;
+  font-size: 40px;
+}
+.pf-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-file-label {
+  display: block;
+  font-size: 14px;
+  margin-block: 20px 8px;
+}
+.pf-photo input {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+.pf-photo input::file-selector-button {
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  margin-inline-end: 8px;
+  cursor: pointer;
+}
+.pf-file-name {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.pf-actions button {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+.pf-actions .pf-primary {
+  background: var(--navy);
+  color: #fff;
+}
+.pf-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pf-feedback {
+  font-size: 14px;
+  margin-top: 16px;
+  line-height: 1.7;
+}
+.pf-feedback a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.pf-details dl > div {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pf-details dl > div:first-child {
+  padding-top: 0;
+}
+.pf-details dl > div:last-child {
+  border-bottom: 0;
+}
+.pf-details dt {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.pf-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pf-page :is(button, input, a):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .pf-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .pf-photo,
+  .pf-details {
+    padding: 20px;
+  }
+}

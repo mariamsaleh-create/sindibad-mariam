@@ -66,7 +66,7 @@ export const trips = [
     guide: "Yousef Al-Olaimat",
     role: "Verified Master Guide",
     category: "Archaeology & Ruins",
-    img: "/images/trip1.jpg",
+    img: "/images/destinations/amman.jpg",
   },
   {
     id: 2,
@@ -80,7 +80,7 @@ export const trips = [
     guide: "Tariq Al-Majali",
     role: "Bedouin Tribe Native",
     category: "Desert Adventure",
-    img: "/images/trip2.jpg",
+    img: "/images/wadirum.jpg",
   },
   {
     id: 3,
@@ -94,7 +94,7 @@ export const trips = [
     guide: "Layla Haddad",
     role: "Licensed Archaeologist",
     category: "Bedouin Living",
-    img: "/images/trip3.jpg",
+    img: "/images/petra.jpg",
   },
 ];
 

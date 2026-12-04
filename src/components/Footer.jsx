@@ -8,16 +8,6 @@ const content = {
       "© 2026 Sindibad Jordan Luxury Expeditions. All rights reserved.",
     cols: [
       {
-        title: "Destinations",
-        items: [
-          "Petra Treasury",
-          "Wadi Rum Monoliths",
-          "Dead Sea Mineral Coast",
-          "Jerash Decapolis",
-          "Aqaba Red Sea Coral",
-        ],
-      },
-      {
         title: "Concierge",
         items: [
           "Jordan Pass & Visas",

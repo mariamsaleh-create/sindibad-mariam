@@ -31,6 +31,7 @@ export default function Home() {
   } = useSettings();
 
   const [cat, setCat] = useState("All Trips");
+  const [keyword, setKeyword] = useState("");
   const navigate = useNavigate();
 
   const {
@@ -104,53 +105,32 @@ export default function Home() {
           </div>
 
           <form
-            className="search"
+            className="search home-trip-search"
+            role="search"
+            aria-label={text("البحث عن رحلة", "Trip search")}
             onSubmit={(event) => {
               event.preventDefault();
-              navigate("/explore");
+              const value = keyword.trim();
+              const params = new URLSearchParams();
+              if (value) params.set("keyword", value);
+              navigate(value ? `/tours?${params.toString()}` : "/tours");
             }}
           >
             <div>
-              <label htmlFor="home-destination">
-                {text("وين حاب تروح؟", "Where to?")}
+              <label htmlFor="home-keyword">
+                {text("ابحث بعنوان الرحلة", "Search by trip title")}
               </label>
-
               <input
-                id="home-destination"
-                placeholder={text(
-                  "البتراء، وادي رم، البحر الميت",
-                  "Petra, Wadi Rum, Dead Sea"
-                )}
+                id="home-keyword"
+                name="keyword"
+                type="search"
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+                placeholder={text("اكتب كلمة من عنوان الرحلة", "Enter a word from the trip title")}
               />
             </div>
-
-            <div>
-              <label htmlFor="home-dates">
-                {text("موعد الرحلة", "When?")}
-              </label>
-
-              <input
-                id="home-dates"
-                placeholder={text(
-                  "مثلاً: 12–22 أكتوبر",
-                  "Oct 12 – 22"
-                )}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="home-travelers">
-                {text("عدد المسافرين", "Travelers")}
-              </label>
-
-              <input
-                id="home-travelers"
-                placeholder={text("مثلاً: شخصان", "2 Travelers")}
-              />
-            </div>
-
             <button type="submit" className="btn btn-amber">
-              {text("ابحث عن رحلتك", "Search Experiences")}
+              {text("ابحث عن الرحلات", "Search trips")}
             </button>
           </form>
 
@@ -467,35 +447,69 @@ export default function Home() {
       </section>
 
       {/* مميزات سندباد */}
-      <section className="section container center">
-        <h2>
-          {text(
-            "رحلتك بعناية، وضيافتك من القلب",
-            "Precision Travel, Soulful Hospitality"
-          )}
-        </h2>
+<section className="section container">
+  <div className="home-approach">
+    <img
+      className="home-approach-photo"
+      src="/images/wadirum.jpg"
+      alt={text(
+        "جبال ورمال وادي رم",
+        "The mountains and sands of Wadi Rum"
+      )}
+      loading="lazy"
+    />
 
-        <p className="sub">
-          {text(
-            "نهتم بالتفاصيل لتستمتع برحلتك، ونعمل مع أهل البلد ليكون للسياحة أثر طيب عليهم.",
-            "Designed to replace aggregator chaos with quiet luxury and fair local compensation."
-          )}
-        </p>
+    <div className="home-approach-content">
+      <h2>
+        {text(
+          "الأردن، برفقة أهل المكان",
+          "See Jordan with the people who know it"
+        )}
+      </h2>
 
-        <div className="features">
-          {features.map((feature) => (
-            <div className="card feature" key={feature.title}>
-              <div className="ico">{feature.icon}</div>
-              <h3>{feature.title}</h3>
-              <p className="meta">{feature.text}</p>
-            </div>
-          ))}
+      <p className="home-approach-intro">
+        {text(
+          "من اختيار الوجهة إلى التعرّف على مرشدك، خطّط لتجربة تناسب اهتماماتك.",
+          "From choosing a destination to finding your guide, plan a trip around what interests you."
+        )}
+      </p>
+
+      <dl className="home-approach-points">
+        <div>
+          <dt>{text("تعرّف على مرشدك", "Know your guide")}</dt>
+          <dd>
+            {text(
+              "اطّلع على تخصصه ولغاته قبل ما تختار مين يرافقك.",
+              "Explore their specialties and languages before choosing who to travel with."
+            )}
+          </dd>
         </div>
-      </section>
+
+        <div>
+          <dt>{text("اختَر تجربتك", "Find your kind of trip")}</dt>
+          <dd>
+            {text(
+              "تاريخ، صحراء أو بحر؟ استكشف الوجهات والرحلات حسب اهتماماتك.",
+              "History, desert or coast? Explore destinations and tours that match your interests."
+            )}
+          </dd>
+        </div>
+
+        <div>
+          <dt>{text("شوف التفاصيل", "Explore the details")}</dt>
+          <dd>
+            {text(
+              "راجع مسار الرحلة ومدتها وسعرها قبل ما تقرر.",
+              "Review the itinerary, duration and price before deciding."
+            )}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
 
       {/* آراء المسافرين */}
-      <div className="home-bottom">
-      <section className="section container home-reviews"></section>
       <section className="section container">
         <div className="sec-head">
           <div>
@@ -556,7 +570,7 @@ export default function Home() {
               {text("ابدأ رحلتك الآن", "Start Your Journey Now")}
             </Link>
 
-            <Link to="/about" className="btn btn-ghost">
+            <Link to="/contact?topic=trip" className="btn btn-ghost">
               {text(
                 "احكي معنا لنخطّط رحلتك",
                 "Speak to a Jordan Specialist"
@@ -565,7 +579,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      </div>
     </>
   );
 }
