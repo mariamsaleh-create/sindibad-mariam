@@ -35,19 +35,40 @@ html {
 }
 
 body {
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+  font-family: "Tajawal", system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.5;
 }
 
-html[lang="ar"] body {
-  font-family: Tahoma, Arial, sans-serif;
+@font-face {
+  font-family: "Tinta Arabic";
+  src: url("/fonts/TintaArabic-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: "Cairo", "Tajawal", sans-serif;
+}
+
+.ad-root {
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+.ad-root :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 a {
@@ -163,7 +184,7 @@ select:focus-visible {
 
 .footer {
   background: var(--card);
-  border-top:none;
+  border-top: none;
   margin-top: 60px;
   padding: 48px 0 24px;
 }
@@ -326,4 +347,21 @@ html[data-theme="dark"] .logo img.logo-dark {
 .home-bottom + .footer {
   margin-top: 0;
   border-top: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-enter {
+    animation: auth-enter 350ms ease-out both;
+  }
+}
+
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

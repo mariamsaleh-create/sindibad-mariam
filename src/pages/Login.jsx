@@ -215,7 +215,7 @@ export default function Login() {
           </div>
         </div>
 
-        <form className="lg-card" onSubmit={submit} noValidate>
+        <form className="lg-card " onSubmit={submit} noValidate>
           <span className="lg-eyebrow">{t.portal}</span>
           <h2>{t.title}</h2>
           <p className="lg-sub">{t.sub}</p>

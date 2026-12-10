@@ -16,12 +16,16 @@ import Register from "./pages/Register";
 
 import Overview from "./pages/admin/Overview";
 import ManageTrips from "./pages/admin/ManageTrips";
+
+import AuthLayout from "./components/AuthLayout";
+
 import {
   BookingFollowUp,
   GuideApprovals,
   ManageCategories,
 } from "./pages/admin/AdminOperations";
 import GuideOverview from "./pages/guide/GuideOverview";
+import GuideProfile from "./pages/guide/GuideProfile";
 
 import Explore from "./pages/Explore";
 import DestinationDetails from "./pages/DestinationDetails";
@@ -51,11 +55,14 @@ export default function App() {
           <Route path="/tours/:tourId" element={<TourDetails />} />
         </Route>
 
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
 
         <Route path="/guide" element={<GuideLayout />}>
           <Route index element={<GuideOverview />} />
+          <Route path="profile" element={<GuideProfile />} />
         </Route>
 
         <Route path="/explore" element={<Explore />} />

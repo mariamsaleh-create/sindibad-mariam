@@ -1,4 +1,6 @@
 import { useState } from "react";
+import ThemeToggle from "./ThemeToggle";
+import { useTheme } from "../context/useTheme";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   apiRequest,
@@ -81,7 +83,7 @@ function AdminSignIn({ onSignIn }) {
 
 export default function AdminLayout() {
   const [session, setSession] = useState(readAdminSession);
-  const [dark, setDark] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
 
   function updateSession(next) {
@@ -90,15 +92,19 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="ad-root" data-theme={dark ? "dark" : "light"} dir="ltr">
+    <div className="ad-root" data-theme={isDark ? "dark" : "light"} dir="ltr">
       {!session?.token ? (
         <AdminSignIn onSignIn={updateSession} />
       ) : (
         <>
           <aside className={`ad-side ${open ? "open" : ""}`}>
             <Link to="/" className="ad-logo">
-              <img src="/images/logo-dark.png" alt="Sindibad" />
-              <small>JORDAN ADMIN</small>
+              <img
+                src={
+                  isDark ? "/images/logo-dark.png" : "/images/logo-light.png"
+                }
+                alt="Sindibad home"
+              />
             </Link>
             <nav className="ad-nav" aria-label="Admin navigation">
               {links.map(([to, label, icon]) => (
@@ -126,13 +132,7 @@ export default function AdminLayout() {
               </button>
               <strong>{session.name}</strong>
               <div className="ad-top-actions">
-                <button
-                  className="ad-icon"
-                  onClick={() => setDark(!dark)}
-                  aria-label="Toggle theme"
-                >
-                  {dark ? "🌙" : "☀️"}
-                </button>
+                <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
                 <button
                   className="ad-ghost"
                   onClick={() => updateSession(null)}

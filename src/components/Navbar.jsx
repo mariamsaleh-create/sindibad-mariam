@@ -20,11 +20,10 @@ export default function Navbar() {
       label: isArabic ? "الرحلات" : "Tours",
     },
     {
-  id: "guides",
-  to: "/guides",
-  label: isArabic ? "المرشدون السياحيون" : "Guides",
-},
-    
+      id: "guides",
+      to: "/guides",
+      label: isArabic ? "المرشدون السياحيون" : "Guides",
+    },
   ];
 
   return (
@@ -59,10 +58,6 @@ export default function Navbar() {
 
           <NotificationBell />
           <UserMenu />
-
-          <Link to="/register" className="btn btn-amber">
-            {isArabic ? "ابدأ رحلتك" : "Start Your Journey"}
-          </Link>
         </div>
       </div>
     </header>

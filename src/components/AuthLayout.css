@@ -1,0 +1,41 @@
+.auth-layout {
+  overflow-x: clip;
+}
+
+.auth-screen {
+  position: relative;
+  isolation: isolate;
+  --auth-slide-start: 100%;
+  --auth-slide-end: -100%;
+}
+
+.auth-screen--register {
+  --auth-slide-start: -100%;
+  --auth-slide-end: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-screen::after {
+    content: "";
+    position: absolute;
+    z-index: 10;
+    inset: 0;
+    background: linear-gradient(135deg, #0b1a2e, #0b8fd6);
+    pointer-events: none;
+    animation: auth-sweep 560ms ease-in-out both;
+  }
+}
+
+@keyframes auth-sweep {
+  0% {
+    transform: translateX(var(--auth-slide-start));
+  }
+
+  35% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(var(--auth-slide-end));
+  }
+}

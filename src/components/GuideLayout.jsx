@@ -1,74 +1,88 @@
 import { useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
-import SiteSettings from "./SiteSettings";
-import "./GuideLayout.css";
+import { useTheme } from "../context/useTheme";
+import ThemeToggle from "./ThemeToggle";
+import "../pages/admin/Admin.css";
 
-function readGuide() {
-  for (const store of [localStorage, sessionStorage]) {
-    try {
-      const user = JSON.parse(store.getItem("user") || "null");
-      if (store.getItem("token") && user?.role === "guide") return user;
-    } catch {
-      // Ignore an unreadable saved session.
+function readGuideSession() {
+  try {
+    for (const storage of [localStorage, sessionStorage]) {
+      const token = storage.getItem("token");
+      const user = JSON.parse(storage.getItem("user") || "null");
+      if (user?.role === "guide" && token && !token.startsWith("mock-token-"))
+        return { token, user };
     }
+  } catch {
+    return null;
   }
   return null;
 }
 
 export default function GuideLayout() {
+  const [session] = useState(readGuideSession);
+  const [open, setOpen] = useState(false);
   const { isArabic } = useSettings();
-  const [guide] = useState(readGuide);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const text = (ar, en) => (isArabic ? ar : en);
+  const t = (ar, en) => (isArabic ? ar : en);
 
-  if (!guide) return <Navigate to="/login" replace />;
+  if (!session) return <Navigate to="/login" replace />;
 
-  function logout() {
-    for (const store of [localStorage, sessionStorage]) {
-      store.removeItem("token");
-      store.removeItem("user");
+  function signOut() {
+    for (const storage of [localStorage, sessionStorage]) {
+      storage.removeItem("token");
+      storage.removeItem("user");
     }
     navigate("/login", { replace: true });
   }
 
   return (
-    <div className="gl-shell">
-      <aside className={menuOpen ? "gl-sidebar gl-open" : "gl-sidebar"}>
-        <Link to="/" className="logo gl-logo">
-          <img className="logo-light" src="/images/logo-light.png" alt={text("سندباد", "Sindibad")} />
-          <img className="logo-dark" src="/images/logo-dark.png" alt={text("سندباد", "Sindibad")} />
+    <div
+      className="ad-root"
+      data-theme={isDark ? "dark" : "light"}
+      dir={isArabic ? "rtl" : "ltr"}
+    >
+      <aside className={open ? "ad-side open" : "ad-side"}>
+        <Link to="/guide" className="ad-logo">
+          <img
+            src={isDark ? "/images/logo-dark.png" : "/images/logo-light.png"}
+            alt="Sindibad"
+          />
         </Link>
-        <p className="gl-label">{text("لوحة المرشد", "Guide workspace")}</p>
-        <nav aria-label={text("قائمة المرشد", "Guide navigation")} onClick={() => setMenuOpen(false)}>
-          <NavLink to="/guide" end>{text("نظرة عامة", "Overview")}</NavLink>
-          <Link to="/guide#guide-trips">{text("رحلاتي", "My trips")}</Link>
-          <Link to="/guide#guide-bookings">{text("الحجوزات", "Bookings")}</Link>
-          <Link to="/guide#guide-messages">{text("الرسائل", "Messages")}</Link>
+        <nav
+          className="ad-nav"
+          aria-label={t("قائمة المرشد", "Guide navigation")}
+        >
+          <NavLink end to="/guide" onClick={() => setOpen(false)}>
+            {t("نظرة عامة", "Overview")}
+          </NavLink>
+          <NavLink to="/guide/profile" onClick={() => setOpen(false)}>
+            {t("الملف الشخصي", "My profile")}
+          </NavLink>
         </nav>
-        <div className="gl-account">
-          <strong><bdi>{guide.name}</bdi></strong>
-          <span><bdi>{guide.email}</bdi></span>
-          <button type="button" onClick={logout}>{text("تسجيل الخروج", "Sign out")}</button>
-        </div>
       </aside>
-
-      <div className="gl-main">
-        <header className="gl-top">
+      <div className="ad-main">
+        <header className="ad-top">
           <button
             type="button"
-            className="gl-menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((current) => !current)}
+            className="ad-icon ad-menu"
+            aria-expanded={open}
+            aria-label={t("قائمة المرشد", "Toggle guide menu")}
+            onClick={() => setOpen(!open)}
           >
-            {text("القائمة", "Menu")}
+            ☰
           </button>
-          <Link to="/">{text("زيارة الموقع", "Visit website")}</Link>
-          <SiteSettings />
+          <strong>{session.user.name}</strong>
+          <div className="ad-top-actions">
+            <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
+            <button type="button" className="ad-ghost" onClick={signOut}>
+              {t("تسجيل الخروج", "Sign out")}
+            </button>
+          </div>
         </header>
-        <main className="gl-content">
-          <Outlet context={{ guide }} />
+        <main className="ad-content">
+          <Outlet context={{ token: session.token }} />
         </main>
       </div>
     </div>

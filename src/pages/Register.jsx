@@ -379,7 +379,7 @@ export default function Register() {
         <Link to="/">{text("العودة للرئيسية", "Back to home")}</Link>
         <SiteSettings />
       </header>
-      <div className="rg-card">
+      <div className="rg-card ">
         <h1>
           {pending
             ? text("طلب انضمامك قيد المراجعة", "Your application is pending")

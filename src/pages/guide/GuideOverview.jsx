@@ -1,141 +1,119 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSettings } from "../../context/SettingsContext";
+import { useAdminData } from "../admin/useAdminData";
 
-const demoBookings = [
-  { id: "DEMO-101", name: ["سارة أحمد", "Sara Ahmad"], guests: 2, trip: ["ليلة تحت نجوم وادي رم", "Wadi Rum under the stars"], date: ["5 ديسمبر 2026", "5 December 2026"] },
-  { id: "DEMO-102", name: ["آدم خالد", "Adam Khaled"], guests: 3, trip: ["جولة بين جبال وادي رم", "Wadi Rum mountain tour"], date: ["8 ديسمبر 2026", "8 December 2026"] },
-];
-
-export default function GuideOverview() {
-  const { isArabic, language } = useSettings();
-  const { hash } = useLocation();
-  const index = isArabic ? 0 : 1;
-  const text = (ar, en) => (isArabic ? ar : en);
-  const [selected, setSelected] = useState(demoBookings[0].id);
-  const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState([]);
-  const inputRef = useRef(null);
-  const active = demoBookings.find((booking) => booking.id === selected);
-  const visibleMessages = messages.filter((message) => message.bookingId === selected);
-  const number = (value) => new Intl.NumberFormat(language).format(value);
-
-  useEffect(() => {
-    const target = {
-      "#guide-trips": "guide-trips",
-      "#guide-bookings": "guide-bookings",
-      "#guide-messages": "guide-messages",
-    }[hash];
-    if (target) document.getElementById(target)?.scrollIntoView();
-  }, [hash]);
-
-  function openConversation(bookingId) {
-    setSelected(bookingId);
-    setDraft("");
-    document.getElementById("guide-messages")?.scrollIntoView();
-    inputRef.current?.focus({ preventScroll: true });
-  }
-
-  function send(event) {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content) return;
-    setMessages((current) => [
-      ...current,
-      { id: crypto.randomUUID(), bookingId: selected, content },
-    ]);
-    setDraft("");
-  }
+function GuideActivity({ guideId, isArabic }) {
+  const t = (ar, en) => (isArabic ? ar : en);
+  const trips = useAdminData(`trips/guide/${guideId}`);
+  const earnings = useAdminData(`earnings/guide/${guideId}/total`);
+  const locale = isArabic ? "ar-JO" : "en-US";
+  const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
   return (
     <>
-      <header className="go-intro">
-        <h1>{text("أهلًا بك في لوحة المرشد", "Welcome to your guide workspace")}</h1>
-        <p>{text("تابع رحلاتك وحجوزاتك، ونسّق مع مسافريك من مكان واحد.", "Keep track of your trips and bookings, and coordinate with your travelers.")}</p>
+      <section className="ad-card">
+        <h2>{t("إجمالي أرباحي", "My total earnings")}</h2>
+        {earnings.loading && (
+          <p role="status">{t("جارٍ التحميل…", "Loading earnings…")}</p>
+        )}
+        {earnings.error && (
+          <p role="alert">
+            {t("تعذّر تحميل الأرباح.", "Could not load earnings.")}
+          </p>
+        )}
+        {earnings.data != null && (
+          <p className="ad-big">{amount.format(earnings.data)}</p>
+        )}
+        <p className="ad-sub">
+          {t("حصتك من الدفعات المسجّلة", "Your share of recorded payments")}
+        </p>
+      </section>
+      <section className="ad-card">
+        <h2>{t("رحلاتي", "My trips")}</h2>
+        <p className="ad-sub">
+          {t("الرحلات المسندة إلك", "Trips assigned to you")}
+        </p>
+        {trips.loading && (
+          <p role="status">{t("جارٍ تحميل الرحلات…", "Loading trips…")}</p>
+        )}
+        {trips.error && (
+          <p role="alert">
+            {t("تعذّر تحميل الرحلات.", "Could not load trips.")}
+          </p>
+        )}
+        {trips.data?.length === 0 && (
+          <p>
+            {t(
+              "ما في رحلات مسندة إلك حاليًا.",
+              "No trips are assigned to you yet.",
+            )}
+          </p>
+        )}
+        {trips.data?.length > 0 && (
+          <div className="ad-table-wrap">
+            <table className="ad-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("الرحلة", "Trip")}</th>
+                  <th scope="col">{t("الانطلاق", "Departure")}</th>
+                  <th scope="col">{t("السعة", "Capacity")}</th>
+                  <th scope="col">{t("الحالة", "Status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trips.data.map((trip) => (
+                  <tr key={trip.tripId}>
+                    <td>
+                      <Link className="ad-link" to={`/trips/${trip.tripId}`}>
+                        {trip.title}
+                      </Link>
+                    </td>
+                    <td>
+                      <bdi>{trip.startDate?.replace("T", " ") || "—"}</bdi>
+                    </td>
+                    <td>{trip.maxParticipants ?? "—"}</td>
+                    <td>{trip.tripStatus || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+export default function GuideOverview() {
+  const { isArabic } = useSettings();
+  const { data, loading, error, reload } = useAdminData("guide/profile");
+  const t = (ar, en) => (isArabic ? ar : en);
+  return (
+    <>
+      <header className="ad-head">
+        <h1>{t("لوحة المرشد", "Guide overview")}</h1>
       </header>
-      <p className="go-demo">
-        {text("نسخة تجريبية ببيانات محلية. الرسائل للتجربة وتختفي عند تحديث الصفحة.", "Local demo data. Messages are for testing and reset when you refresh.")}
-      </p>
-      <div className="go-stats">
-        <div><span>{text("الرحلات القادمة", "Upcoming trips")}</span><strong>{number(demoBookings.length)}</strong></div>
-        <div><span>{text("الحجوزات", "Bookings")}</span><strong>{number(demoBookings.length)}</strong></div>
-        <div><span>{text("المسافرون", "Travelers")}</span><strong>{number(demoBookings.reduce((sum, item) => sum + item.guests, 0))}</strong></div>
-      </div>
-
-      <section id="guide-trips" className="go-section">
-        <h2>{text("رحلاتي القادمة", "My upcoming trips")}</h2>
-        <div className="go-trips">
-          {demoBookings.map((booking) => (
-            <article key={booking.id}>
-              <img src="/images/wadirum.jpg" alt="" />
-              <div>
-                <h3>{booking.trip[index]}</h3>
-                <p>{booking.date[index]}</p>
-                <button type="button" className="go-link" onClick={() => openConversation(booking.id)}>
-                  {text("التواصل مع المسافر", "Contact traveler")}
-                </button>
-              </div>
-            </article>
-          ))}
+      {loading && (
+        <p role="status">
+          {t("جارٍ تحميل لوحة المرشد…", "Loading your dashboard…")}
+        </p>
+      )}
+      {(error || (data && data.guideId == null)) && (
+        <div className="ad-card">
+          <p role="alert">
+            {t(
+              "تعذّر تحميل لوحة المرشد. تأكّد إن الباك محدّث وشغّال.",
+              "Could not load your dashboard. Check that the updated backend is running.",
+            )}
+          </p>
+          <button type="button" className="ad-ghost" onClick={reload}>
+            {t("إعادة المحاولة", "Try again")}
+          </button>
         </div>
-      </section>
-
-      <section id="guide-bookings" className="go-section">
-        <h2>{text("الحجوزات", "Bookings")}</h2>
-        <div className="go-table-wrap">
-          <table>
-            <caption className="go-sr-only">{text("الحجوزات التجريبية", "Demo bookings")}</caption>
-            <thead><tr>
-              <th>{text("رقم الحجز", "Reference")}</th>
-              <th>{text("المسافر", "Traveler")}</th>
-              <th>{text("الرحلة", "Trip")}</th>
-              <th>{text("عدد المسافرين", "Guests")}</th>
-              <th>{text("التواصل", "Contact")}</th>
-            </tr></thead>
-            <tbody>{demoBookings.map((booking) => (
-              <tr key={booking.id}>
-                <td><bdi>{booking.id}</bdi></td>
-                <td>{booking.name[index]}</td>
-                <td>{booking.trip[index]}</td>
-                <td>{number(booking.guests)}</td>
-                <td><button type="button" className="go-link" onClick={() => openConversation(booking.id)}>{text("مراسلة", "Message")}</button></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="guide-messages" className="go-section">
-        <h2>{text("الرسائل", "Messages")}</h2>
-        <div className="go-inbox">
-          <div className="go-threads" role="group" aria-label={text("المحادثات", "Conversations")}>
-            {demoBookings.map((booking) => (
-              <button key={booking.id} type="button" aria-pressed={selected === booking.id} onClick={() => { setSelected(booking.id); setDraft(""); }}>
-                <strong>{booking.name[index]}</strong>
-                <span><bdi>{booking.id}</bdi></span>
-              </button>
-            ))}
-          </div>
-          <div className="go-conversation">
-            <h3>{active.name[index]}</h3>
-            <p className="go-context">{active.trip[index]} · <bdi>{active.id}</bdi></p>
-            <div className="go-chat" role="log" aria-label={text("رسائل المحادثة", "Conversation messages")} aria-relevant="additions text">
-              {visibleMessages.length === 0 && <p className="go-context">{text("ابدأ بتنسيق موعد اللقاء ومكانه مع المسافر.", "Start by coordinating the meeting time and place.")}</p>}
-              {visibleMessages.map((message) => (
-                <div className="go-bubble" key={message.id}>
-                  <span>{text("أنت", "You")}</span>
-                  <p dir="auto">{message.content}</p>
-                </div>
-              ))}
-            </div>
-            <form onSubmit={send} className="go-compose">
-              <label htmlFor="guide-draft">{text("رسالتك", "Your message")}</label>
-              <textarea id="guide-draft" ref={inputRef} value={draft} maxLength={2000} rows={3} onChange={(event) => setDraft(event.target.value)} />
-              <button type="submit" disabled={!draft.trim()}>{text("إرسال تجريبي", "Send demo message")}</button>
-            </form>
-          </div>
-        </div>
-      </section>
+      )}
+      {data?.guideId != null && (
+        <GuideActivity guideId={data.guideId} isArabic={isArabic} />
+      )}
     </>
   );
 }
