@@ -1,4 +1,4 @@
-import { Routes, Route, Outlet } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 import { SettingsProvider } from "./context/SettingsContext";
 
 import Navbar from "./components/Navbar";
@@ -7,12 +7,14 @@ import AdminLayout from "./components/AdminLayout";
 
 import Home from "./pages/Home";
 import Trips from "./pages/Trips";
-import BackendTripDetails from "./pages/BackendTripDetails";
-import { About, Contact } from "./pages/Company";
-import Explore from "./pages/Explore";
 import DestinationDetails from "./pages/DestinationDetails";
 import Tours, { TourDetails } from "./pages/Tours";
+import BackendTripDetails from "./pages/BackendTripDetails";
+import { About, Contact } from "./pages/Company";
 import Login from "./pages/Login";
+import GuideProfile from "./pages/GuideProfile";
+import GuideOverview from "./pages/GuideOverview";
+import GuideLayout from "./components/GuideLayout";
 import Checkout from "./pages/Checkout";
 import Overview from "./pages/admin/Overview";
 import ManageTrips from "./pages/admin/ManageTrips";
@@ -36,13 +38,18 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/explore" element={<Explore />} />
+          <Route path="/explore" element={<Navigate to="/#destinations" replace />} />
           <Route path="/explore/:destinationId" element={<DestinationDetails />} />
           <Route path="/trips" element={<Trips />} />
           <Route path="/trips/:tripId" element={<BackendTripDetails />} />
           <Route path="/tours" element={<Tours />} />
           <Route path="/tours/:tourId" element={<TourDetails />} />
           <Route path="/checkout/:tripId" element={<Checkout />} />
+        </Route>
+
+        <Route path="/guide" element={<GuideLayout />}>
+          <Route index element={<GuideOverview />} />
+          <Route path="profile" element={<GuideProfile />} />
         </Route>
 
         <Route path="/login" element={<Login />} />

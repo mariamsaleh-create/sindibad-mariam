@@ -522,4 +522,20 @@
     height: 280px;
   }
 }
-#local-guides { scroll-margin-top: 85px; }
+#local-guides,
+#destinations { scroll-margin-top: 85px; }
+
+.trip-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.trip-card-link:hover .link {
+  text-decoration: underline;
+}
+
+.trip-card-link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}

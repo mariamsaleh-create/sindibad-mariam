@@ -4,6 +4,11 @@ import { useSettings } from "../context/SettingsContext";
 import { getTrip, localizeTrip } from "../services/trips";
 import "./Tours.css";
 
+// The API returns local date/time values without a time zone.
+function tripDateTime(value) {
+  return value ? new Date(`${value}Z`) : null;
+}
+
 export default function BackendTripDetails() {
   const { tripId } = useParams();
   const { isArabic, language } = useSettings();
@@ -11,7 +16,21 @@ export default function BackendTripDetails() {
   const text = (ar, en) => isArabic ? ar : en;
   const current = result?.id === tripId ? result : null;
   const trip = localizeTrip(current?.trip, language);
-  const number = new Intl.NumberFormat(isArabic ? "ar-JO" : "en-US");
+  const locale = isArabic ? "ar-JO" : "en-US";
+  const number = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "UTC" });
+  const start = tripDateTime(trip?.startDate);
+  const end = tripDateTime(trip?.endDate);
+  const minutes = start && end ? Math.floor((end - start) / 60000) : 0;
+  const durationUnits = [
+    ["day", Math.floor(minutes / 1440)],
+    ["hour", Math.floor((minutes % 1440) / 60)],
+    ["minute", minutes % 60],
+  ];
+  const duration = minutes > 0 ? durationUnits.filter(([, value]) => value > 0)
+    .map(([unit, value]) => new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(value))
+    .join(isArabic ? "، " : ", ") : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,16 +52,22 @@ export default function BackendTripDetails() {
     {trip && <article className="tours-detail-card">
       {trip.tripImageUrl && <img className="tours-photo" src={trip.tripImageUrl} alt="" />}
       <div className="tours-card-content">
-        <p className="tours-meta">{trip.categoryName}</p>
-        <h1>{trip.title}</h1><p>{trip.description}</p>
+        {trip.categoryName && <p className="tours-meta">{trip.categoryName}</p>}
+        <h1><bdi>{trip.title}</bdi></h1>
+        {trip.description && <p><bdi>{trip.description}</bdi></p>}
         <dl>
-          <div><dt>{text("تاريخ البداية", "Starts")}</dt><dd><bdi>{trip.startDate?.replace("T", " ")}</bdi></dd></div>
-          <div><dt>{text("تاريخ النهاية", "Ends")}</dt><dd><bdi>{trip.endDate?.replace("T", " ")}</bdi></dd></div>
-          <div><dt>{text("الحد الأقصى للمشاركين", "Group capacity")}</dt><dd>{number.format(trip.maxParticipants)}</dd></div>
-          <div><dt>{text("السعر للشخص", "Price per person")}</dt><dd>{number.format(trip.pricePerPerson)}</dd></div>
+          {start && Number.isFinite(+start) && <>
+            <div><dt>{text("تاريخ الرحلة", "Departure date")}</dt><dd><time dateTime={trip.startDate}><bdi>{date.format(start)}</bdi></time></dd></div>
+            <div><dt>{text("وقت الانطلاق", "Departure time")}</dt><dd><bdi>{time.format(start)}</bdi></dd></div>
+          </>}
+          {end && Number.isFinite(+end) && <div><dt>{text("انتهاء الرحلة", "Ends")}</dt><dd><time dateTime={trip.endDate}><bdi>{date.format(end)} · {time.format(end)}</bdi></time></dd></div>}
+          {duration && <div><dt>{text("مدة الرحلة", "Duration")}</dt><dd>{duration}</dd></div>}
+          {trip.maxParticipants != null && <div><dt>{text("الحد الأقصى للمشاركين", "Group capacity")}</dt><dd>{number.format(trip.maxParticipants)}</dd></div>}
+          {trip.pricePerPerson != null && <div><dt>{text("السعر للشخص", "Price per person")}</dt><dd>{number.format(trip.pricePerPerson)}</dd></div>}
           {trip.guideName && <div><dt>{text("المرشد", "Guide")}</dt><dd>{trip.guideName}</dd></div>}
+          {trip.tripStatus && <div><dt>{text("حالة الرحلة", "Trip status")}</dt><dd><bdi>{trip.tripStatus}</bdi></dd></div>}
         </dl>
-        <p className="meta">{text("عملة السعر غير محددة في بيانات الرحلة.", "The trip data does not specify a currency.")}</p>
+        {trip.pricePerPerson != null && <p className="meta">{text("عملة السعر غير محددة في بيانات الرحلة.", "The trip data does not specify a currency.")}</p>}
       </div>
     </article>}
   </div></main>;

@@ -238,7 +238,7 @@ function DestinationView({ destination }) {
       <header className="dd-hero">
         <DestinationPhoto src={profile.photos?.[0]?.src ?? destination.img} />
         <div className="dd-container dd-hero-content">
-          <nav aria-label="Breadcrumb"><Link to="/">{text("الرئيسية", "Home")}</Link><span>/</span><Link to="/explore">{text("استكشف الأردن", "Explore Jordan")}</Link><span>/</span><span aria-current="page">{name}</span></nav>
+          <nav aria-label="Breadcrumb"><Link to="/">{text("الرئيسية", "Home")}</Link><span>/</span><Link to="/#destinations">{text("استكشف الأردن", "Explore Jordan")}</Link><span>/</span><span aria-current="page">{name}</span></nav>
           <DestinationActions id={destination.id} />
           <div className="dd-hero-copy">
             <p className="dd-hero-label"><span>{localized.tag}</span>{region}</p>
@@ -328,6 +328,6 @@ export default function DestinationDetails() {
   useEffect(() => { window.scrollTo(0, 0); }, [destinationId]);
 
   return destination ? <DestinationView key={destinationId} destination={destination} /> : (
-    <main className="ex-directory"><div className="container ex-detail-results"><h1>{text("الوجهة غير موجودة", "Destination not found")}</h1><Link className="ex-detail-link" to="/explore">{text("كل الوجهات ←", "← All destinations")}</Link></div></main>
+    <main className="ex-directory"><div className="container ex-detail-results"><h1>{text("الوجهة غير موجودة", "Destination not found")}</h1><Link className="ex-detail-link" to="/#destinations">{text("كل الوجهات ←", "← All destinations")}</Link></div></main>
   );
 }

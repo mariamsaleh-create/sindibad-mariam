@@ -51,7 +51,7 @@ export default function UserMenu() {
 
   const dashboard = {
     admin: ["/admin", isArabic ? "لوحة تحكم الإدارة" : "Admin Dashboard"],
-    guide: ["/guide", isArabic ? "لوحة تحكم المرشد" : "Guide Dashboard"],
+    guide: ["/guide", isArabic ? "لوحة المرشد" : "Guide Dashboard"],
   }[user.role];
 
   return (

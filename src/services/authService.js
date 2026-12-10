@@ -1,3 +1,5 @@
+import { apiRequest } from "./adminApi";
+
 // Local demo accounts for the frontend prototype.
 export const demoAccounts = {
   tourist: {
@@ -35,7 +37,21 @@ export async function login(email, password) {
       && item.password === password
   );
 
-  if (!account) throw new Error('Invalid email or password');
+  if (!account) {
+    const data = await apiRequest("auth/login", {
+      method: "POST",
+      body: { email: email.trim(), password },
+    });
+    return {
+      token: data.token,
+      user: {
+        id: data.user.personId,
+        name: [data.user.firstName, data.user.lastName].filter(Boolean).join(" "),
+        email: data.user.email,
+        role: data.role.toLowerCase(),
+      },
+    };
+  }
 
   return {
     token: 'mock-token-' + account.id,

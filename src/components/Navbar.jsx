@@ -9,11 +9,6 @@ export default function Navbar() {
   const links = [
     { id: "home", to: "/", label: isArabic ? "الرئيسية" : "Home" },
     {
-      id: "destinations",
-      to: "/explore",
-      label: isArabic ? "الوجهات" : "Destinations",
-    },
-    {
       id: "tours",
       to: "/trips",
       label: isArabic ? "الجولات" : "Tours",

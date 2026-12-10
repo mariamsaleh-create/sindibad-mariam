@@ -1,12 +1,11 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
-import { getHomeData, categoryLabelsAr } from "../data/homeData";
+import { getHomeData } from "../data/homeData";
+import TripListings from "../components/TripListings";
+import { territories } from "../data/exploreData";
+import { useDestinationSettings } from "../context/useDestinationSettings";
 import "./Home.css";
-
-const shade = (img) => ({
-  backgroundImage: `linear-gradient(to top, rgba(8,16,28,.85), rgba(8,16,28,.1)), url(${img})`,
-});
 
 const photo = (img) => ({
   backgroundImage: `url(${img})`,
@@ -30,22 +29,21 @@ export default function Home() {
     ratesError,
   } = useSettings();
 
-  const [cat, setCat] = useState("All Trips");
   const [keyword, setKeyword] = useState("");
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const { destinationText } = useDestinationSettings();
+
+  useEffect(() => {
+    if (hash === "#destinations") {
+      document.getElementById("destinations")?.scrollIntoView();
+    }
+  }, [hash]);
 
   const {
-    destinations,
-    categories,
-    trips,
     guides,
     reviews,
   } = getHomeData(language);
-
-  const shown =
-    cat === "All Trips"
-      ? trips
-      : trips.filter((trip) => trip.category === cat);
 
   const text = (ar, en) => (isArabic ? ar : en);
 
@@ -94,7 +92,7 @@ export default function Home() {
           </p>
 
           <div className="hero-btns">
-            <Link to="/explore" className="btn btn-blue">
+            <Link to="/#destinations" className="btn btn-blue">
               {text("اكتشف الوجهات", "Explore Destinations")}
             </Link>
 
@@ -112,7 +110,7 @@ export default function Home() {
               const value = keyword.trim();
               const params = new URLSearchParams();
               if (value) params.set("keyword", value);
-              navigate(value ? `/tours?${params.toString()}` : "/tours");
+              navigate(value ? `/trips?${params.toString()}` : "/trips");
             }}
           >
             <div>
@@ -204,162 +202,41 @@ export default function Home() {
         </div>
       )}
 
-      {/* الوجهات */}
-      <section className="section container">
+      <section id="destinations" className="section container" aria-labelledby="home-destinations-title">
         <div className="sec-head">
           <div>
-            <span className="eyebrow">
-              {text(
-                "أماكن تستحق الزيارة",
-                "Destinations of wonder"
-              )}
-            </span>
-
-            <h2>
-              {text(
-                "اكتشف أجمل ما في الأردن",
-                "The Jewels of Jordan"
-              )}
-            </h2>
+            <span className="eyebrow">{text("أماكن تستحق الزيارة", "Destinations of wonder")}</span>
+            <h2 id="home-destinations-title">{text("اكتشف أجمل ما في الأردن", "The Jewels of Jordan")}</h2>
           </div>
-
-          <Link to="/explore" className="link">
-            {text(
-              "شاهد كل الوجهات",
-              "View all 14 curated territories"
-            )}
-          </Link>
         </div>
 
         <div className="dest-grid">
-          {destinations.map((destination) => (
-            <Link
-              to="/explore"
-              key={destination.id}
-              className={`dest ${destination.large ? "large" : ""}`}
-              style={shade(destination.img)}
-            >
-              <span className="tag">{destination.tag}</span>
-              <h3>{destination.name}</h3>
-              <p>{destination.text}</p>
-
-              <div className="dest-foot">
-                <span>
-                  {text("من", "From")}{" "}
-                  <bdi>{displayPrice(destination.price)}</bdi>{" "}
-                  / {text("اليوم", "day")}
-                </span>
-
-                {destination.cta && (
-                  <span>{destination.cta}</span>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* الرحلات */}
-      <section className="section container">
-        <div className="sec-head">
-          <div>
-            <span className="eyebrow">
-              {text(
-                "رحلات بمجموعات صغيرة",
-                "Curated small groups"
-              )}
-            </span>
-
-            <h2>
-              {text(
-                "اختر مغامرتك القادمة",
-                "Handcrafted Expeditions"
-              )}
-            </h2>
-
-            <p>
-              {text(
-                "مع 10 مسافرين كحد أقصى، خذ وقتك في الاستكشاف واستمتع بحكايات كل مكان.",
-                "Intimate journeys strictly limited to 10 travelers, with deep historical pacing."
-              )}
-            </p>
-          </div>
-
-          <div className="chips">
-            {categories.map((category) => (
-              <button
-                type="button"
-                key={category}
-                className={`chip ${category === cat ? "on" : ""}`}
-                onClick={() => setCat(category)}
-                aria-pressed={category === cat}
+          {territories.map((destination) => {
+            const copy = destinationText(destination);
+            const featured = destination.id === "petra" || destination.id === "wadi-rum";
+            return (
+              <Link
+                key={destination.id}
+                to={`/explore/${destination.id}`}
+                className={featured ? "dest large" : "dest"}
+                style={{
+                  backgroundImage: `linear-gradient(to top, rgba(8,16,28,.85), rgba(8,16,28,.1)), url(${destination.img})`,
+                }}
               >
-                {isArabic
-                  ? categoryLabelsAr[category] || category
-                  : category}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="cards3">
-          {shown.map((trip) => (
-            <article className="card" key={trip.id}>
-              <div className="trip-img" style={photo(trip.img)}>
-                <span className="date">{trip.date}</span>
-                <span className="seats">{trip.seats}</span>
-
-                <span className="price-tag">
-                  <bdi>{displayPrice(trip.price)}</bdi>{" "}
-                  / {text("للشخص", "person")}
-                </span>
-              </div>
-
-              <div className="card-body">
-                <div className="meta">
-                  {trip.days} • ★ <bdi>{trip.rating}</bdi>
+                <span className="tag">{copy.tag}</span>
+                <h3>{copy.name}</h3>
+                <p>{copy.text}</p>
+                <div className="dest-foot">
+                  <span>{text("من", "From")} <bdi>{displayPrice(destination.price)}</bdi> / {text("اليوم", "day")}</span>
+                  <span>{text("استكشف الوجهة", "Explore destination")}</span>
                 </div>
-
-                <h3>{trip.title}</h3>
-                <div className="stops">{trip.stops}</div>
-
-                <div className="guide-mini">
-                  <span className="avatar">
-                    {initials(trip.guide)}
-                  </span>
-
-                  <div>
-                    <strong>{trip.guide}</strong>
-                    <div className="meta">{trip.role}</div>
-                  </div>
-                </div>
-
-                <div className="card-foot">
-                  <Link to="/trips" className="link">
-                    {text("تفاصيل الرحلة", "Full Dossier")}
-                  </Link>
-
-                  <Link
-                    to={`/checkout/${trip.id}`}
-                    className="btn btn-blue"
-                  >
-                    {text("احجز مقعدك", "Reserve Seat")}
-                  </Link>
-                </div>
-              </div>
-            </article>
-          ))}
-
-          {shown.length === 0 && (
-            <p>
-              {text(
-                "ما في رحلات ضمن هذا التصنيف حاليًا. جرّب تصنيفًا آخر.",
-                "No trips in this category yet."
-              )}
-            </p>
-          )}
+              </Link>
+            );
+          })}
         </div>
       </section>
+
+      <TripListings />
 
       {/* المرشدون */}
       <section id="local-guides" className="section container">

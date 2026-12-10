@@ -21,7 +21,7 @@ export function About() {
       title={t("Jordan, through local eyes", "الأردن بعيون أهل البلد")}
       description={t("Discover the places, stories and people behind your next journey.", "اكتشف الأماكن والحكايات والناس اللي رح تتعرّف عليهم برحلتك الجاية.")}
     >
-      <Link className="btn btn-amber" to="/explore">{t("Explore destinations", "استكشف الوجهات")}</Link>
+      <Link className="btn btn-amber" to="/trips">{t("Explore trips", "استكشف الرحلات")}</Link>
     </CompanyHero>
     <div className="container company-wrap">
       <section className="company-story" aria-labelledby="our-story">

@@ -137,7 +137,6 @@ export default function TripListings({ standalone = false }) {
           >
             {text("إعادة المحاولة", "Try again")}
           </button>
-          <Link className="link" to="/tours">{text("تصفّح الرحلات التجريبية", "Browse sample tours")}</Link>
           </div>
         </div>
       )}
@@ -145,7 +144,7 @@ export default function TripListings({ standalone = false }) {
       {tripsStatus === "ready" && (
         <div className="cards3">
           {shown.map((trip) => localizeTrip(trip, language)).map((trip) => (
-            <article className="card" key={trip.tripId}>
+            <Link className="card trip-card-link" key={trip.tripId} to={`/trips/${trip.tripId}`}>
               <div className="trip-img">
                 {trip.tripImageUrl && (
                   <img
@@ -180,15 +179,10 @@ export default function TripListings({ standalone = false }) {
                       <strong><bdi>{trip.guideName}</bdi></strong>
                     </div>
                   )}
-                  <Link
-                    to={`/trips/${trip.tripId}`}
-                    className="trip-summary-link"
-                  >
-                    {text("عرض ملخّص الرحلة", "View trip summary")}
-                  </Link>
+                  <span className="link">{text("تفاصيل الرحلة", "View trip details")}</span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
 
           {shown.length === 0 && (

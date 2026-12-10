@@ -1,0 +1,54 @@
+.guide-profile {
+  display: grid;
+  gap: 20px;
+}
+
+.guide-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.guide-profile-card {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.guide-profile-card img {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.guide-profile-card dt { color: var(--muted); }
+.guide-profile-card dd { margin: 0 0 10px; overflow-wrap: anywhere; }
+
+.guide-profile-card label {
+  display: grid;
+  gap: 6px;
+}
+
+.guide-profile-card input,
+.guide-profile-card textarea {
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.guide-profile-card textarea { resize: none; overflow-y: auto; }
+.guide-profile-card small { color: var(--muted); }
+.guide-profile-card button { justify-self: start; }
+
+@media (max-width: 640px) {
+  .guide-profile-grid { grid-template-columns: 1fr; }
+}
