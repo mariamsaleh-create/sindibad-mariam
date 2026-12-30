@@ -2,61 +2,89 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { apiRequest } from "../../services/adminApi";
 import { useSettings } from "../../context/SettingsContext";
+import { showSindibadAlert } from "../../utils/sindibadAlert";
 import "./GuideProfile.css";
 
-const maxExperienceYears = 60;
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxImageSize = 5 * 1024 * 1024;
 
+function draftFrom(person = {}) {
+  return {
+    firstName: person.firstName ?? "",
+    lastName: person.lastName ?? "",
+    phoneNumber: person.phoneNumber ?? "",
+    gender: person.gender ?? "",
+    dateOfBirth: person.dateOfBirth ?? "",
+    nationality: person.nationality ?? "",
+  };
+}
+
 export default function GuideProfile() {
   const { isArabic } = useSettings();
-  const t = (ar, en) => isArabic ? ar : en;
+  const t = (ar, en) => (isArabic ? ar : en);
   const { token } = useOutletContext();
   const realSession = token && !token.startsWith("mock-token-");
   const [profile, setProfile] = useState(null);
-  const [draft, setDraft] = useState({ bio: "", experienceYears: "" });
+  const [draft, setDraft] = useState(draftFrom());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
   const [photoStatus, setPhotoStatus] = useState("");
   const uploading = photoStatus === "uploading";
 
   useEffect(() => {
     if (!realSession) return;
     const controller = new AbortController();
-    apiRequest("guide/profile", { token, signal: controller.signal })
+    apiRequest("profile", { token, signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted) {
           setProfile(data);
-          setDraft({ bio: data.bio, experienceYears: data.experienceYears });
+          setDraft(draftFrom(data));
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError("load");
+        if (!controller.signal.aborted) {
+          showSindibadAlert({
+            icon: "error",
+            title: isArabic ? "تعذّر تحميل الملف" : "Could not load the profile",
+            text: isArabic ? "تأكّد إن الباك شغّال." : "Check that the backend is running.",
+            isArabic,
+          });
+        }
       });
     return () => controller.abort();
-  }, [realSession, token]);
-
-  const experienceYears = Number(draft.experienceYears);
-  const validExperience = String(draft.experienceYears).trim() !== ""
-    && Number.isInteger(experienceYears) && experienceYears >= 0 && experienceYears <= maxExperienceYears;
+  }, [realSession, token, isArabic]);
 
   async function save(event) {
     event.preventDefault();
-    if (!validExperience || uploading) return;
+    if (!draft.firstName.trim() || !draft.lastName.trim() || busy || uploading) return;
     setBusy(true);
-    setError("");
-    setSaved(false);
     try {
-      const data = await apiRequest("guide/profile", {
-        method: "PUT", token,
-        body: { bio: draft.bio.trim(), experienceYears },
+      const data = await apiRequest("profile", {
+        method: "PUT",
+        token,
+        body: {
+          firstName: draft.firstName.trim(),
+          lastName: draft.lastName.trim(),
+          phoneNumber: draft.phoneNumber.trim(),
+          gender: draft.gender.trim(),
+          dateOfBirth: draft.dateOfBirth || null,
+          nationality: draft.nationality.trim(),
+        },
       });
       setProfile(data);
-      setDraft({ bio: data.bio, experienceYears: data.experienceYears });
-      setSaved(true);
-    } catch {
-      setError("save");
+      setDraft(draftFrom(data));
+      showSindibadAlert({
+        icon: "success",
+        title: t("تم الحفظ", "Changes saved"),
+        text: t("تم تحديث بيانات الحساب بنجاح.", "Your account details were updated successfully."),
+        isArabic,
+      });
+    } catch (error) {
+      showSindibadAlert({
+        icon: "error",
+        title: t("تعذّر الحفظ", "Could not save changes"),
+        text: error.message,
+        isArabic,
+      });
     } finally {
       setBusy(false);
     }
@@ -68,77 +96,91 @@ export default function GuideProfile() {
     if (!file || busy || uploading) return;
 
     if (!imageTypes.includes(file.type) || file.size === 0 || file.size > maxImageSize) {
-      setPhotoStatus("invalid");
+      showSindibadAlert({
+        icon: "warning",
+        title: t("صورة غير صالحة", "Invalid image"),
+        text: t("اختَر صورة JPG أو PNG أو WebP بحجم لا يتجاوز ٥ ميغابايت.", "Choose a JPG, PNG or WebP image up to 5 MB."),
+        isArabic,
+      });
       return;
     }
 
     const body = new FormData();
     body.append("image", file);
     setPhotoStatus("uploading");
-
     try {
       const result = await apiRequest("profile/image", { method: "POST", token, body });
       if (!result?.profileImage) throw new Error("Missing profile image URL");
-      setProfile((current) => ({
-        ...current,
-        personalInfo: { ...current.personalInfo, profileImage: result.profileImage },
-      }));
-      setPhotoStatus("saved");
-    } catch {
-      setPhotoStatus("error");
+      setProfile((current) => ({ ...current, profileImage: result.profileImage }));
+      showSindibadAlert({
+        icon: "success",
+        title: t("تم تحديث الصورة", "Photo updated"),
+        text: t("تم حفظ الصورة الشخصية بنجاح.", "Your profile photo was saved successfully."),
+        isArabic,
+      });
+    } catch (error) {
+      showSindibadAlert({
+        icon: "error",
+        title: t("تعذّر رفع الصورة", "Could not upload the photo"),
+        text: error.message,
+        isArabic,
+      });
+    } finally {
+      setPhotoStatus("");
     }
   }
-
-  const person = profile?.personalInfo;
 
   return (
     <section className="guide-profile">
       <h1>{t("ملف المرشد", "Guide profile")}</h1>
-      {!realSession && <p><Link className="link" to="/login">{t("سجّل الدخول بحساب مرشد معتمد", "Sign in with an approved guide account")}</Link></p>}
-      {realSession && !profile && !error && <p role="status">{t("جارٍ تحميل الملف…", "Loading profile…")}</p>}
-      {error === "load" && <p role="alert">{t("تعذّر تحميل الملف. تأكّد إن الباك شغّال وإنك داخل بحساب مرشد معتمد.", "Could not load the profile. Check the backend and sign in with an approved guide account.")}</p>}
-      {person && (
+      {!realSession && <p><Link className="link" to="/login">{t("سجّل الدخول بحساب مرشد", "Sign in with a guide account")}</Link></p>}
+      {realSession && !profile && <p role="status">{t("جارٍ تحميل الملف…", "Loading profile…")}</p>}
+      {profile && (
         <div className="guide-profile-grid">
           <section className="guide-profile-card">
-            {person.profileImage && <img src={person.profileImage} alt="" />}
-            <h2>{person.firstName} {person.lastName}</h2>
-            <label>
-              {person.profileImage ? t("تغيير الصورة الشخصية", "Change profile photo") : t("إضافة صورة شخصية", "Add profile photo")}
-              <input type="file" accept={imageTypes.join(",")} onChange={uploadPhoto}
-                disabled={busy || uploading} aria-describedby="guide-photo-formats" />
-            </label>
-            <small id="guide-photo-formats">{t("JPG أو PNG أو WebP، حتى ٥ ميغابايت", "JPG, PNG or WebP, up to 5 MB")}</small>
+            <div className="guide-photo-upload">
+              <label
+                className={`guide-photo-picker${busy || uploading ? " is-disabled" : ""}`}
+                htmlFor="guide-profile-photo"
+                aria-label={profile.profileImage ? t("تغيير الصورة الشخصية", "Change profile photo") : t("إضافة صورة شخصية", "Add profile photo")}
+              >
+                {profile.profileImage ? <img src={profile.profileImage} alt="" /> : <span className="guide-photo-placeholder" aria-hidden="true">👤</span>}
+                <span className="guide-photo-add" aria-hidden="true">+</span>
+                <input id="guide-profile-photo" className="guide-photo-input" type="file" accept={imageTypes.join(",")} onChange={uploadPhoto} disabled={busy || uploading} />
+              </label>
+              <p className="guide-photo-caption">{profile.profileImage ? t("اضغط على الصورة لتغييرها", "Click the photo to change it") : t("اضغط على + لإضافة صورة", "Click + to add a photo")}</p>
+            </div>
+            <h2>{profile.firstName} {profile.lastName}</h2>
             {uploading && <p role="status">{t("جارٍ رفع الصورة…", "Uploading photo…")}</p>}
-            {photoStatus === "saved" && <p role="status">{t("تم تحديث الصورة الشخصية.", "Profile photo updated.")}</p>}
-            {photoStatus === "invalid" && <p role="alert">{t("اختاري صورة بالصيغة والحجم المسموحين.", "Choose an image in a supported format and size.")}</p>}
-            {photoStatus === "error" && <p role="alert">{t("تعذّر رفع الصورة. جرّبي مرة ثانية.", "Could not upload the photo. Try again.")}</p>}
             <dl>
-              <dt>{t("البريد الإلكتروني", "Email")}</dt><dd><bdi>{person.email}</bdi></dd>
-              {person.phoneNumber && <><dt>{t("الهاتف", "Phone")}</dt><dd><bdi>{person.phoneNumber}</bdi></dd></>}
-              {person.nationality && <><dt>{t("الجنسية", "Nationality")}</dt><dd>{person.nationality}</dd></>}
+              <dt>{t("البريد الإلكتروني", "Email")}</dt><dd><bdi>{profile.email}</bdi></dd>
+              {profile.phoneNumber && <><dt>{t("الهاتف", "Phone")}</dt><dd><bdi>{profile.phoneNumber}</bdi></dd></>}
+              {profile.nationality && <><dt>{t("الجنسية", "Nationality")}</dt><dd>{profile.nationality}</dd></>}
             </dl>
           </section>
           <form className="guide-profile-card" onSubmit={save}>
-            <h2>{t("المعلومات المهنية", "Professional information")}</h2>
-            <label>{t("نبذة عنك", "Bio")}
-              <textarea rows="6" required maxLength={1000} value={draft.bio} disabled={busy}
-                onChange={(event) => { setDraft({ ...draft, bio: event.target.value }); setSaved(false); }} />
+            <h2>{t("بيانات الحساب", "Account details")}</h2>
+            <label>{t("الاسم الأول", "First name")}
+              <input required maxLength={50} value={draft.firstName} disabled={busy} onChange={(event) => setDraft({ ...draft, firstName: event.target.value })} />
             </label>
-            <label>{t("سنوات الخبرة", "Years of experience")}
-              <input type="number" min="0" max={maxExperienceYears} aria-describedby="guide-experience-limit" step="1" required value={draft.experienceYears} disabled={busy}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (value !== "" && (!/^\d{1,2}$/.test(value) || Number(value) > maxExperienceYears)) return;
-                  setDraft({ ...draft, experienceYears: value });
-                  setSaved(false);
-                }} />
-              <small id="guide-experience-limit">{t("من ٠ إلى ٦٠ سنة", "0 to 60 years")}</small>
+            <label>{t("اسم العائلة", "Last name")}
+              <input required maxLength={50} value={draft.lastName} disabled={busy} onChange={(event) => setDraft({ ...draft, lastName: event.target.value })} />
             </label>
-            <button className="btn btn-blue" disabled={busy || uploading || !draft.bio.trim() || !validExperience}>
+            <label>{t("الهاتف", "Phone")}
+              <input maxLength={20} value={draft.phoneNumber} disabled={busy} onChange={(event) => setDraft({ ...draft, phoneNumber: event.target.value })} />
+            </label>
+            <label>{t("الجنس", "Gender")}
+              <input maxLength={20} value={draft.gender} disabled={busy} onChange={(event) => setDraft({ ...draft, gender: event.target.value })} />
+            </label>
+            <label>{t("تاريخ الميلاد", "Date of birth")}
+              <input type="date" value={draft.dateOfBirth} disabled={busy} onChange={(event) => setDraft({ ...draft, dateOfBirth: event.target.value })} />
+            </label>
+            <label>{t("الجنسية", "Nationality")}
+              <input maxLength={50} value={draft.nationality} disabled={busy} onChange={(event) => setDraft({ ...draft, nationality: event.target.value })} />
+            </label>
+            <button className="btn btn-blue" disabled={busy || uploading || !draft.firstName.trim() || !draft.lastName.trim()}>
               {busy ? t("جارٍ الحفظ…", "Saving…") : t("حفظ التعديلات", "Save changes")}
             </button>
-            {saved && <p role="status">{t("تم حفظ التعديلات.", "Changes saved.")}</p>}
-            {error === "save" && <p role="alert">{t("تعذّر حفظ التعديلات. جرّب مرة ثانية.", "Could not save changes. Try again.")}</p>}
           </form>
         </div>
       )}

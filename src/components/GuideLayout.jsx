@@ -46,7 +46,7 @@ export default function GuideLayout() {
       <aside className={open ? "ad-side open" : "ad-side"}>
         <Link to="/guide" className="ad-logo">
           <img
-            src={isDark ? "/images/logo-dark.png" : "/images/logo-light.png"}
+            src="/images/logo-dark.png"
             alt="Sindibad"
           />
         </Link>

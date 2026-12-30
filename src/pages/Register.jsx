@@ -2,7 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SiteSettings from "../components/SiteSettings";
 import { useSettings } from "../context/SettingsContext";
-import { registerTourist, registerGuide } from "../services/authService";
+import {
+  activateGuideSubscription,
+  registerTourist,
+  registerGuide,
+} from "../services/authService";
 import {
   getCountries,
   getCountryCallingCode,
@@ -11,6 +15,7 @@ import {
   validatePhoneNumberLength,
 } from "libphonenumber-js/max";
 import phoneExamples from "libphonenumber-js/mobile/examples";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "./Register.css";
 
 function normalizePhoneDigits(input) {
@@ -41,7 +46,11 @@ function checkPhone(input, country) {
   });
   if (!parsed || !parsed.isValid()) return { error: "invalid" };
   if (parsed.country !== country) return { error: "country" };
-  return { number: parsed.number };
+  // The current backend stores phone_number in varchar(10), so send the
+  // national digits rather than the longer E.164 value (+962...).
+  const nationalNumber = parsed.nationalNumber.replace(/\D/g, "");
+  if (nationalNumber.length > 10) return { error: "long" };
+  return { number: parsed.number, nationalNumber };
 }
 
 function NationalitySelect({ choices, language, value, onChange, disabled }) {
@@ -179,6 +188,8 @@ export default function Register() {
   const [kind, setKind] = useState("tourist");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(false);
+  const [guideSubscription, setGuideSubscription] = useState(null);
+  const [activating, setActivating] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
   const phoneRef = useRef(null);
@@ -333,7 +344,7 @@ export default function Register() {
       lastName: value("lastName"),
       email: value("email"),
       password: String(form.get("password") || ""),
-      phoneNumber: phoneResult.number,
+      phoneNumber: phoneResult.nationalNumber,
       gender: value("gender"),
       dateOfBirth,
       nationality: nationalityCode
@@ -345,10 +356,22 @@ export default function Register() {
     setBusy(true);
     try {
       if (kind === "guide") {
-        await registerGuide({
+        const certificate = form.get("experienceCertificate");
+        if (!(certificate instanceof File) || !certificate.size) {
+          setError(text("أرفق شهادة الخبرة للمتابعة.", "Attach your experience certificate to continue."));
+          return;
+        }
+        const result = await registerGuide({
           personalInfo,
           bio: value("bio"),
           experienceYears: Number(form.get("experienceYears")),
+          subscriptionType: value("subscriptionType"),
+          experienceCertificate: certificate,
+        });
+        setGuideSubscription({
+          subscriptionId: result.subscriptionId,
+          email: personalInfo.email,
+          password: personalInfo.password,
         });
         setPending(true);
       } else {
@@ -360,16 +383,53 @@ export default function Register() {
         navigate("/profile", { replace: true });
       }
     } catch (failure) {
-      setError(
+      const message =
         errors[failure.code] ||
           text(
             "تعذّر إكمال التسجيل. جرّب مجددًا وتأكد أن المتصفح يسمح بحفظ الجلسة.",
             "Registration could not be completed. Try again and allow browser session storage.",
-          ),
-      );
+          );
+      setError(message);
+      void showSindibadAlert({
+        icon: "error",
+        title: text("فشل التسجيل", "Registration failed"),
+        text: message,
+        isArabic,
+      });
     } finally {
       lock.current = false;
       setBusy(false);
+    }
+  }
+
+  async function activateSubscription() {
+    if (!guideSubscription?.subscriptionId || activating) return;
+    setActivating(true);
+    setError("");
+    try {
+      const { token, user } = await activateGuideSubscription(
+        guideSubscription.subscriptionId,
+        guideSubscription.email,
+        guideSubscription.password,
+      );
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+      navigate("/guide", { replace: true });
+    } catch (failure) {
+      const message =
+        errors[failure.code] ||
+          text("تعذّر تفعيل الاشتراك. جرّب مرة ثانية.", "Could not activate the subscription. Try again.");
+      setError(message);
+      void showSindibadAlert({
+        icon: "error",
+        title: text("تعذّر تفعيل الاشتراك", "Could not activate subscription"),
+        text: message,
+        isArabic,
+      });
+    } finally {
+      setActivating(false);
     }
   }
 
@@ -395,10 +455,18 @@ export default function Register() {
           <>
             <p>
               {text(
-                "وصل طلب انضمامك. بعد موافقة الإدارة، بتقدر تسجّل الدخول بحسابك.",
-                "Your application was received. You can sign in after an administrator approves it.",
+                "تم إنشاء طلب المرشد. فعّل الاشتراك التجريبي حتى تقدر تدخل إلى لوحة المرشد.",
+                "Your guide application was created. Activate the subscription to open the guide dashboard.",
               )}
             </p>
+            {guideSubscription?.subscriptionId && (
+              <button type="button" className="rg-submit" onClick={activateSubscription} disabled={activating}>
+                {activating
+                  ? text("جارٍ تفعيل الاشتراك…", "Activating subscription…")
+                  : text("تفعيل الاشتراك", "Activate subscription")}
+              </button>
+            )}
+            {error && <p className="rg-error" role="alert">{error}</p>}
             <Link className="rg-signin" to="/login">
               {text("العودة لتسجيل الدخول", "Back to sign in")}
             </Link>
@@ -634,6 +702,21 @@ export default function Register() {
                           </option>
                         ))}
                       </select>
+                    </label>
+                    <label>
+                      {text("نوع الاشتراك", "Subscription type")}
+                      <select name="subscriptionType" defaultValue="" required>
+                        <option value="" disabled>
+                          {text("اختَر نوع الاشتراك", "Select a subscription")}
+                        </option>
+                        <option value="MONTHLY">{text("شهري - 20 دينار", "Monthly - JOD 20")}</option>
+                        <option value="YEARLY">{text("سنوي - 100 دينار", "Yearly - JOD 100")}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {text("شهادة الخبرة", "Experience certificate")}
+                      <input name="experienceCertificate" type="file" accept=".pdf,.jpg,.jpeg,.png" required />
+                      <small>{text("PDF أو صورة.", "PDF or image file.")}</small>
                     </label>
                     <label className="rg-wide">
                       {text("نبذة عنك", "About you")}

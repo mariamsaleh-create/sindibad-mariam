@@ -1,22 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
-import { getTrips, getTrip } from "../services/trips";
+import { getTrips, getTrip, getTripImage } from "../services/trips";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "./Tours.css";
-
-function TourPhoto({ src }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return null;
-  return (
-    <img
-      className="tours-photo"
-      src={src}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
-}
+import "./DestinationDetails.css";
 
 function useTripRequest(keyword, tripId) {
   const key = tripId == null ? "search:" + keyword : "trip:" + tripId;
@@ -62,7 +50,22 @@ function useTripRequest(keyword, tripId) {
   };
 }
 
-function RequestState({ status, statusCode, retry, text }) {
+function RequestState({ status, statusCode, retry, text, isArabic }) {
+  useEffect(() => {
+    if (status !== "error") return;
+    const localized = (ar, en) => (isArabic ? ar : en);
+    void showSindibadAlert({
+      icon: statusCode === 404 ? "warning" : "error",
+      title: statusCode === 404
+        ? localized("الرحلة غير موجودة", "Trip not found")
+        : localized("تعذّر تحميل الرحلات", "Could not load trips"),
+      text: statusCode === 404
+        ? localized("تأكد من رابط الرحلة.", "Check the trip link.")
+        : localized("تأكد أن الباك إند شغّال وجرّب مجددًا.", "Check the backend and try again."),
+      isArabic,
+    });
+  }, [status, statusCode, isArabic]);
+
   if (status === "loading")
     return <p role="status">{text("جارٍ تحميل الرحلات…", "Loading trips…")}</p>;
   if (status !== "error") return null;
@@ -91,7 +94,7 @@ function RequestState({ status, statusCode, retry, text }) {
 }
 
 export default function Tours() {
-  const { isArabic, language } = useSettings();
+  const { isArabic, language, formatMoney } = useSettings();
   const text = (ar, en) => (isArabic ? ar : en);
   const [params, setParams] = useSearchParams();
   const keyword = (params.get("keyword") || "").trim();
@@ -112,6 +115,11 @@ export default function Tours() {
       : new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
           parsed,
         );
+  }
+
+  function displayPrice(value) {
+    if (value == null || value === "") return "";
+    return formatMoney(value) ?? `${value} USD`;
   }
 
   return (
@@ -164,7 +172,7 @@ export default function Tours() {
         className="container tours-results"
         aria-label={text("نتائج الرحلات", "Trip results")}
       >
-        <RequestState {...result} text={text} />
+        <RequestState {...result} text={text} isArabic={isArabic} />
         {result.status === "ready" && (
           <>
             <p className="tours-count" role="status">
@@ -179,51 +187,55 @@ export default function Tours() {
             {trips.length ? (
               <div className="tours-grid">
                 {trips.map((trip) => (
-                  <article className="tours-card" key={trip.tripId}>
-                    <TourPhoto
-                      key={trip.tripImageUrl}
-                      src={trip.tripImageUrl}
-                    />
-                    <div className="tours-card-content">
-                      {trip.categoryName && (
-                        <p className="tours-meta">
-                          <bdi>{trip.categoryName}</bdi>
-                        </p>
-                      )}
-                      <h2>
-                        <bdi>{trip.title}</bdi>
-                      </h2>
-                      {trip.description && (
-                        <p className="tours-route">
-                          <bdi>{trip.description}</bdi>
-                        </p>
-                      )}
+                  <Link
+                    className="card dd-expedition tours-card"
+                    key={trip.tripId}
+                    to={{
+                      pathname: "/tours/" + trip.tripId,
+                      search: keyword
+                        ? "?" + new URLSearchParams({ keyword })
+                        : "",
+                    }}
+                  >
+                    <div className="trip-img" style={{ backgroundImage: `url("${getTripImage(trip)}")` }}>
                       {trip.startDate && (
-                        <p className="tours-route">
-                          {text("الانطلاق", "Starts")} · {date(trip.startDate)}
-                        </p>
+                        <span className="tours-date-tag">
+                          {date(trip.startDate)}
+                        </span>
                       )}
+                      {trip.maxParticipants != null && (
+                        <span className="tours-seats-tag">
+                          {text("حتى", "Up to")} {trip.maxParticipants} {text("مسافرين", "guests")}
+                        </span>
+                      )}
+                      {trip.pricePerPerson != null && (
+                        <span className="tours-price-tag">
+                          <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="card-body tours-card-content">
+                      <p className="meta">
+                        {[trip.categoryName, trip.maxParticipants && `${text("حتى", "Max")} ${trip.maxParticipants} ${text("مسافرين", "travelers")}`]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      <h3><bdi>{trip.title}</bdi></h3>
+                      {trip.description && <p className="dd-copy"><bdi>{trip.description}</bdi></p>}
+                      {trip.startDate && <p className="stops">{text("الانطلاق", "Starts")} · {date(trip.startDate)}</p>}
                       {trip.guideName && (
-                        <p className="tours-route">
-                          {text("المرشد", "Guide")} ·{" "}
-                          <bdi>{trip.guideName}</bdi>
-                        </p>
+                        <div className="tours-guide">
+                          <span className="tours-avatar">{trip.guideName.trim().split(/\s+/).map((word) => word[0]).slice(0, 2).join("")}</span>
+                          <span><strong><bdi>{trip.guideName}</bdi></strong><small>{text("المرشد", "Guide")}</small></span>
+                        </div>
                       )}
-                      <div className="tours-card-footer">
-                        <Link
-                          className="tours-link"
-                          to={{
-                            pathname: "/tours/" + trip.tripId,
-                            search: keyword
-                              ? "?" + new URLSearchParams({ keyword })
-                              : "",
-                          }}
-                        >
+                      <div className="card-foot">
+                        <span className="btn dd-dossier">
                           {text("عرض التفاصيل", "View details")}
-                        </Link>
+                        </span>
                       </div>
                     </div>
-                  </article>
+                  </Link>
                 ))}
               </div>
             ) : (
@@ -254,7 +266,7 @@ export default function Tours() {
 }
 
 export function TourDetails() {
-  const { isArabic, language } = useSettings();
+  const { isArabic, language, formatMoney } = useSettings();
   const text = (ar, en) => (isArabic ? ar : en);
   const { tourId } = useParams();
   const [params] = useSearchParams();
@@ -270,6 +282,17 @@ export function TourDetails() {
           timeStyle: "short",
         }).format(parsed);
   }
+  function displayPrice(value) {
+    if (value == null || value === "") return "";
+    return formatMoney(value) ?? `${value} USD`;
+  }
+  const facts = trip ? [
+    trip.startDate && { label: text("موعد الانطلاق", "Starts"), value: date(trip.startDate) },
+    trip.endDate && { label: text("موعد الانتهاء", "Ends"), value: date(trip.endDate) },
+    trip.guideName && { label: text("المرشد", "Guide"), value: trip.guideName },
+    trip.maxParticipants != null && { label: text("الحد الأقصى للمجموعة", "Maximum group size"), value: new Intl.NumberFormat(language).format(trip.maxParticipants) },
+    trip.tripStatus && { label: text("حالة الرحلة", "Status"), value: trip.tripStatus },
+  ].filter(Boolean) : [];
   return (
     <main className="tours-page">
       <div className="container tours-detail">
@@ -282,56 +305,43 @@ export function TourDetails() {
         <RequestState {...result} text={text} />
         {result.status === "ready" && trip && (
           <article className="tours-detail-card">
-            <TourPhoto key={trip.tripImageUrl} src={trip.tripImageUrl} />
-            <div className="tours-card-content">
-              {trip.categoryName && (
-                <p className="tours-meta">
-                  <bdi>{trip.categoryName}</bdi>
-                </p>
-              )}
-              <h1>
-                <bdi>{trip.title}</bdi>
-              </h1>
-              {trip.description && (
-                <p className="tours-route">
-                  <bdi>{trip.description}</bdi>
-                </p>
-              )}
-              <dl>
-                {trip.startDate && (
-                  <div>
-                    <dt>{text("موعد الانطلاق", "Starts")}</dt>
-                    <dd>{date(trip.startDate)}</dd>
-                  </div>
+            <div
+              className="tours-detail-hero"
+              style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 16, 28, .12) 20%, rgba(8, 16, 28, .92) 100%), url("${getTripImage(trip)}")` }}
+            >
+              <div className="tours-detail-hero-content">
+                <p className="tours-meta">{trip.categoryName || text("رحلة سياحية", "Jordan experience")}</p>
+                <h1><bdi>{trip.title}</bdi></h1>
+                {trip.description && <p className="tours-detail-hero-copy"><bdi>{trip.description}</bdi></p>}
+                {trip.pricePerPerson != null && (
+                  <span className="tours-detail-price">
+                    <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}
+                  </span>
                 )}
-                {trip.endDate && (
-                  <div>
-                    <dt>{text("موعد الانتهاء", "Ends")}</dt>
-                    <dd>{date(trip.endDate)}</dd>
-                  </div>
-                )}
-                {trip.guideName && (
-                  <div>
-                    <dt>{text("المرشد", "Guide")}</dt>
-                    <dd>
-                      <bdi>{trip.guideName}</bdi>
-                    </dd>
-                  </div>
-                )}
-                {trip.maxParticipants != null && (
-                  <div>
-                    <dt>
-                      {text("الحد الأقصى للمجموعة", "Maximum group size")}
-                    </dt>
-                    <dd>
-                      {new Intl.NumberFormat(language).format(
-                        trip.maxParticipants,
-                      )}
-                    </dd>
-                  </div>
-                )}
-              </dl>
+              </div>
             </div>
+            {facts.length > 0 && (
+              <dl className="tours-detail-facts">
+                {facts.map((fact) => (
+                  <div key={fact.label}>
+                    <dt>{fact.label}</dt>
+                    <dd><bdi>{fact.value}</bdi></dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {trip.description && (
+              <section className="tours-detail-about">
+                <p className="tours-meta">{text("عن الرحلة", "About this trip")}</p>
+                <h2><bdi>{trip.title}</bdi></h2>
+                <p><bdi>{trip.description}</bdi></p>
+              </section>
+            )}
+            {trip.tripImageUrl && (
+              <p className="tours-detail-credit" role="note">
+                {text("الصورة المرفوعة متاحة لهذه الرحلة.", "A custom image is available for this trip.")}
+              </p>
+            )}
           </article>
         )}
       </div>

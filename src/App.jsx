@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import Checkout from "./pages/Checkout";
 import Guides, { GuideDetails } from "./pages/Guides";
 import Tours, { TourDetails } from "./pages/Tours";
+import Trips from "./pages/Trips";
 import Register from "./pages/Register";
 
 import Overview from "./pages/admin/Overview";
@@ -20,7 +21,6 @@ import ManageTrips from "./pages/admin/ManageTrips";
 import AuthLayout from "./components/AuthLayout";
 
 import {
-  BookingFollowUp,
   GuideApprovals,
   ManageCategories,
 } from "./pages/admin/AdminOperations";
@@ -53,6 +53,7 @@ export default function App() {
 
           <Route path="/tours" element={<Tours />} />
           <Route path="/tours/:tourId" element={<TourDetails />} />
+          <Route path="/trips" element={<Trips />} />
         </Route>
 
         <Route element={<AuthLayout />}>
@@ -76,7 +77,6 @@ export default function App() {
           <Route path="trips" element={<ManageTrips />} />
           <Route path="categories" element={<ManageCategories />} />
           <Route path="guides" element={<GuideApprovals />} />
-          <Route path="bookings" element={<BookingFollowUp />} />
           <Route path="*" element={<p>Coming soon</p>} />
         </Route>
       </Routes>

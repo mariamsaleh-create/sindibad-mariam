@@ -4,6 +4,7 @@ import { getHomeData } from "../data/homeData";
 import { useSettings } from "../context/SettingsContext";
 import { createDemoBooking, createPayment } from "../services/paymentService";
 import { getNotificationUser } from "../services/notificationService";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "./Checkout.css";
 
 export default function Checkout() {
@@ -20,7 +21,6 @@ function PaymentPreview({ tripId }) {
   const [method, setMethod] = useState("Card");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
   const bookingRef = useRef(null);
   const requestLock = useRef(false);
   const eligible = user && ["tourist", "admin"].includes(user.role);
@@ -35,7 +35,6 @@ function PaymentPreview({ tripId }) {
     if (requestLock.current || result || !eligible) return;
     requestLock.current = true;
     setBusy(true);
-    setError("");
     try {
       if (!bookingRef.current) {
         bookingRef.current = await createDemoBooking({
@@ -48,8 +47,19 @@ function PaymentPreview({ tripId }) {
         paymentMethod: method,
       });
       setResult(payment);
+      void showSindibadAlert({
+        icon: "success",
+        title: text("تم الدفع التجريبي", "Demo payment recorded"),
+        text: text("تم تسجيل عملية الدفع التجريبية بنجاح.", "The demo payment was recorded successfully."),
+        isArabic,
+      });
     } catch (failure) {
-      setError(failure.message);
+      void showSindibadAlert({
+        icon: "error",
+        title: text("تعذّر إكمال الدفع", "Payment failed"),
+        text: failure.message || text("تعذّر حفظ العملية. جرّب مجددًا.", "The payment could not be saved. Try again."),
+        isArabic,
+      });
     } finally {
       setBusy(false);
       requestLock.current = false;
@@ -123,7 +133,6 @@ function PaymentPreview({ tripId }) {
               </fieldset>
               {!user && <p><Link to="/login">{text("سجّل الدخول لتجربة الدفع", "Sign in to try the payment")}</Link></p>}
               {user && !eligible && <p>{errorText.ROLE}</p>}
-              {error && <p role="alert">{errorText[error] || text("تعذّر حفظ التجربة على الجهاز. جرّب مجددًا.", "The local demo could not be saved. Please try again.")}</p>}
               <button className="cp-submit" type="submit" disabled={busy || !eligible}>
                 {busy ? text("جارٍ التنفيذ…", "Processing…") : text("تأكيد الدفع التجريبي", "Confirm demo payment")}
               </button>

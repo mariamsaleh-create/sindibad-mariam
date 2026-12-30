@@ -11,6 +11,7 @@ import "./Explore.css";
 import "./DestinationDetails.css";
 
 import { useDestinationSettings } from "../context/useDestinationSettings";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 const photoStyle = (src) => ({
   backgroundImage: src ? `url("${src}")` : undefined,
 });
@@ -31,20 +32,24 @@ function Heading({ label, children }) {
 }
 
 function DestinationActions({ id }) {
+  const { isArabic, text } = useDestinationSettings();
   const key = `sindibad:saved:${id}`;
   const [saved, setSaved] = useState(
     () =>
       typeof window !== "undefined" &&
       window.localStorage.getItem(key) === "true",
   );
-  const [feedback, setFeedback] = useState("");
-
   function toggleSave() {
     localStorage.setItem(key, String(!saved));
     setSaved(!saved);
-    setFeedback(
-      saved ? "Removed from saved destinations." : "Destination saved.",
-    );
+    void showSindibadAlert({
+      icon: "success",
+      title: saved ? text("تمت الإزالة", "Removed") : text("تم الحفظ", "Saved"),
+      text: saved
+        ? text("تمت إزالة الوجهة من المحفوظات.", "The destination was removed from saved items.")
+        : text("تم حفظ الوجهة.", "The destination was saved."),
+      isArabic,
+    });
   }
 
   async function share() {
@@ -53,11 +58,22 @@ function DestinationActions({ id }) {
         await navigator.share({ url: window.location.href });
       } else {
         await navigator.clipboard.writeText(window.location.href);
-        setFeedback("Link copied.");
+        void showSindibadAlert({
+          icon: "success",
+          title: text("تم النسخ", "Link copied"),
+          text: text("تم نسخ رابط الوجهة.", "The destination link was copied."),
+          isArabic,
+        });
       }
     } catch (error) {
-      if (error.name !== "AbortError")
-        setFeedback("Copy the page URL to share this destination.");
+      if (error.name !== "AbortError") {
+        void showSindibadAlert({
+          icon: "warning",
+          title: text("تعذّرت المشاركة", "Sharing unavailable"),
+          text: text("انسخ رابط الصفحة للمشاركة.", "Copy the page URL to share this destination."),
+          isArabic,
+        });
+      }
     }
   }
 
@@ -74,16 +90,14 @@ function DestinationActions({ id }) {
       <button type="button" onClick={share} aria-label="Share destination">
         ↗
       </button>
-      <span role="status">{feedback}</span>
     </div>
   );
 }
 
 function Booking({ destination, profile, selectedTour }) {
-  const { text, price, number } = useDestinationSettings();
+  const { isArabic, text, price, number } = useDestinationSettings();
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
-  const [notice, setNotice] = useState("");
   const travelers = adults + children;
   const today = new Date();
   const start = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
@@ -99,9 +113,15 @@ function Booking({ destination, profile, selectedTour }) {
         id="plan-trip"
         onSubmit={(event) => {
           event.preventDefault();
-          setNotice(
-            "Your estimate is ready. Online reservations are not enabled in this preview.",
-          );
+          void showSindibadAlert({
+            icon: "info",
+            title: text("التقدير جاهز", "Your estimate is ready"),
+            text: text(
+              "هذا عرض تجريبي، والحجوزات الإلكترونية غير مفعّلة حاليًا.",
+              "This is a preview; online reservations are not enabled yet.",
+            ),
+            isArabic,
+          });
         }}
       >
         <p className="dd-book-price">
@@ -194,9 +214,6 @@ function Booking({ destination, profile, selectedTour }) {
         <Link className="btn dd-outline" to="/contact">
           {text("اسأل مختصاً", "Ask a Specialist")}
         </Link>
-        <p className="meta" role="status">
-          {notice}
-        </p>
         <ul className="dd-reassurance">
           <li>✓ Confirm cancellation terms with your expedition</li>
           <li>✓ Confirmation varies by departure</li>

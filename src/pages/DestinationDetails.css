@@ -229,9 +229,9 @@
 .dd-gallery-expanded span { background: var(--navy); padding: 3px 8px; border-radius: 8px; }
 
 .dd-expedition { display: flex; flex-direction: column; }
-.dd-expedition .trip-img { flex: 0 0 150px; background-color: #344c61; }
+.dd-expedition .trip-img { flex: 0 0 180px; height: 180px; background-color: #344c61; }
 .dd-expedition .card-body { display: flex; flex-direction: column; flex: 1; }
-.dd-expedition .card-foot { flex-wrap: wrap; margin-top: auto; padding-top: 14px; }
+.dd-expedition .card-foot { flex-wrap: wrap; margin-top: 14px; padding-top: 0; }
 .dd-expedition .btn { font-size: 0.76rem; padding: 8px 11px; }
 .dd-expedition .dd-copy { font-size: 0.85rem; }
 .dd-dossier { color: var(--navy); background: #edf1f5; }

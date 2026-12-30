@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { getNotifications, deleteNotification, getNotificationUser } from "../services/notificationService";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "./NotificationBell.css";
 
 export default function NotificationBell() {
@@ -22,10 +23,21 @@ export default function NotificationBell() {
 
   useEffect(() => {
     let active = true;
+    const localized = (ar, en) => (isArabic ? ar : en);
     function refresh() {
       getNotifications().then((data) => {
         if (active) { setItems(data); setError(false); }
-      }).catch(() => { if (active) setError(true); });
+      }).catch(() => {
+        if (active) {
+          setError(true);
+          void showSindibadAlert({
+            icon: "error",
+            title: localized("تعذّر تحديث الإشعارات", "Notifications could not be updated"),
+            text: localized("جرّب تحديث الإشعارات مرة أخرى.", "Try refreshing the notifications."),
+            isArabic,
+          });
+        }
+      });
     }
     refresh();
     window.addEventListener("notifications-updated", refresh);
@@ -35,7 +47,7 @@ export default function NotificationBell() {
       window.removeEventListener("notifications-updated", refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, [accountKey, attempt]);
+  }, [accountKey, attempt, isArabic]);
 
   useEffect(() => {
     setOpen(false);
@@ -66,7 +78,15 @@ export default function NotificationBell() {
       await deleteNotification(id);
       setItems((current) => current.filter((item) => item.notificationId !== id));
       setError(false);
-    } catch { setError(true); }
+    } catch {
+      setError(true);
+      void showSindibadAlert({
+        icon: "error",
+        title: text("تعذّر حذف الإشعار", "Could not delete notification"),
+        text: text("جرّب مرة أخرى.", "Please try again."),
+        isArabic,
+      });
+    }
     finally { setBusyId(null); deleteLock.current = false; }
   }
 

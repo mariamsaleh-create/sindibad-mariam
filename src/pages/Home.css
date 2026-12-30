@@ -250,6 +250,11 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+  text-decoration: none;
+}
+
+.card:hover {
+  color: var(--ink);
 }
 
 .card-body {
@@ -260,6 +265,20 @@
   height: 180px;
   position: relative;
   background: #6b4a2f center/cover;
+}
+
+.trip-img.no-photo {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0b1a2e, #16406a);
+}
+
+.trip-img.no-photo::after {
+  content: "Sindibad";
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .date,

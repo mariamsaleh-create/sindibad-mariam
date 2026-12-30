@@ -7,6 +7,7 @@ import {
   deleteProfileImage,
   saveProfileImage,
 } from "../services/profileService";
+import { confirmSindibadAction, showSindibadAlert } from "../utils/sindibadAlert";
 import "./Profile.css";
 
 export default function Profile() {
@@ -16,8 +17,6 @@ export default function Profile() {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
   const inputRef = useRef(null);
   const requestLock = useRef(false);
   const text = (ar, en) => (isArabic ? ar : en);
@@ -48,15 +47,23 @@ export default function Profile() {
   function selectImage(event) {
     const selected = event.target.files?.[0];
     if (!selected) return;
-    setNotice("");
-    setError("");
     resetSelection();
     if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type)) {
-      setError("type");
+      void showSindibadAlert({
+        icon: "warning",
+        title: text("صورة غير صالحة", "Invalid image"),
+        text: text("اختار صورة JPG أو PNG أو WEBP.", "Choose a JPG, PNG or WEBP image."),
+        isArabic,
+      });
       return;
     }
     if (!selected.size || selected.size > 5 * 1024 * 1024) {
-      setError("size");
+      void showSindibadAlert({
+        icon: "warning",
+        title: text("حجم الصورة كبير", "Image is too large"),
+        text: text("اختار صورة غير فارغة بحجم لا يتجاوز 5 ميغابايت.", "Choose a non-empty image no larger than 5 MB."),
+        isArabic,
+      });
       return;
     }
     setFile(selected);
@@ -66,18 +73,29 @@ export default function Profile() {
     if (requestLock.current || demo || (!remove && !file)) return;
     requestLock.current = true;
     setBusy(true);
-    setError("");
-    setNotice("");
     try {
       let profileImage = null;
       if (remove) await deleteProfileImage(session);
       else profileImage = await updateProfileImage(session, file);
       setUser(saveProfileImage(session, profileImage));
       resetSelection();
-      setNotice(remove ? "deleted" : "saved");
+      void showSindibadAlert({
+        icon: "success",
+        title: remove ? text("تم حذف الصورة", "Photo deleted") : text("تم حفظ الصورة", "Photo saved"),
+        text: remove
+          ? text("تم حذف صورة الحساب بنجاح.", "Your profile photo was deleted successfully.")
+          : text("تم حفظ صورة الحساب بنجاح.", "Your profile photo was saved successfully."),
+        isArabic,
+      });
     } catch (failure) {
       const status = failure.status;
-      setError(status === 401 || status === 403 ? "auth" : status === 413 ? "size" : status === 400 ? "rejected" : "server");
+      const key = status === 401 || status === 403 ? "auth" : status === 413 ? "size" : status === 400 ? "rejected" : "server";
+      void showSindibadAlert({
+        icon: "error",
+        title: text("تعذّر تحديث الصورة", "Could not update photo"),
+        text: errors[key],
+        isArabic,
+      });
     } finally {
       requestLock.current = false;
       setBusy(false);
@@ -121,14 +139,18 @@ export default function Profile() {
               </>
             )}
             {user.profileImage && (
-              <button type="button" disabled={busy || demo} onClick={() => {
-                if (window.confirm(text("حذف صورة الحساب الحالية؟", "Delete your current profile photo?"))) changeImage(true);
+              <button type="button" disabled={busy || demo} onClick={async () => {
+                const confirmation = await confirmSindibadAction({
+                  title: text("حذف الصورة؟", "Delete photo?"),
+                  text: text("سيتم حذف صورة الحساب الحالية.", "Your current profile photo will be deleted."),
+                  confirmText: text("حذف", "Delete"),
+                  isArabic,
+                });
+                if (confirmation.isConfirmed) changeImage(true);
               }}>{text("حذف الصورة", "Delete photo")}</button>
             )}
           </div>
           {demo && <p className="pf-feedback">{text("هذا حساب تجريبي. سجّل الدخول بحساب الباك إند لحفظ الصورة.", "This is a demo account. Sign in with your backend account to save a photo.")} <Link to="/login">{text("تسجيل الدخول", "Sign in")}</Link></p>}
-          {notice && <p role="status" className="pf-feedback">{notice === "saved" ? text("تم حفظ الصورة.", "Photo saved.") : text("تم حذف الصورة.", "Photo deleted.")}</p>}
-          {error && <p role="alert" className="pf-feedback">{errors[error]} {error === "auth" && <Link to="/login">{text("تسجيل الدخول", "Sign in")}</Link>}</p>}
         </section>
 
         <section className="pf-details" aria-labelledby="pf-details-title">

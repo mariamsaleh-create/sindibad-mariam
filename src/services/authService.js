@@ -80,6 +80,7 @@ function normalizeResponse(data, requiredRole, allowPending = false) {
   return {
     token: data.token ?? null,
     role: data.role,
+    subscriptionId: data.subscriptionId ?? null,
     user: {
       ...person,
       id: person.personId,
@@ -101,11 +102,51 @@ export async function registerTourist(personalInfo) {
   return normalizeResponse(response, "tourist");
 }
 
-export async function registerGuide({ personalInfo, bio, experienceYears }) {
-  const response = await post("register/guide", {
-    personalInfo,
-    bio,
-    experienceYears,
+export async function registerGuide({
+  personalInfo,
+  bio,
+  experienceYears,
+  subscriptionType,
+  experienceCertificate,
+}) {
+  const body = new FormData();
+  body.append(
+    "personalInfo",
+    new Blob([JSON.stringify(personalInfo)], { type: "application/json" }),
+  );
+  body.append("bio", bio);
+  body.append("experienceYears", String(experienceYears));
+  body.append("subscriptionType", subscriptionType);
+  body.append("experienceCertificate", experienceCertificate);
+
+  let response;
+  try {
+    response = await fetch("/api/auth/register/guide", {
+      method: "POST",
+      body,
+    });
+  } catch (error) {
+    throw authError(error.name === "AbortError" ? "TIMEOUT" : "NETWORK");
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = typeof data?.message === "string" ? data.message.toLowerCase() : "";
+    let code = "SERVER";
+    if (response.status === 400 || response.status === 409) {
+      code = data?.errors ? "VALIDATION" : /email/.test(message) ? "EMAIL" : "INVALID";
+    } else if (response.status === 403) {
+      code = "FORBIDDEN";
+    }
+    throw authError(code, response.status, Object.keys(data?.errors || {}));
+  }
+  if (!data || typeof data !== "object") throw authError("RESPONSE", response.status);
+  return normalizeResponse(data, "guide", true);
+}
+
+export async function activateGuideSubscription(subscriptionId, email, password) {
+  const response = await post(`guide/subscribe/${subscriptionId}`, {
+    email: email.trim(),
+    password,
   });
-  return normalizeResponse(response, "guide", true);
+  return normalizeResponse(response, "guide");
 }

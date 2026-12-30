@@ -7,26 +7,24 @@ import {
   readAdminSession,
   writeAdminSession,
 } from "../services/adminApi";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "../pages/admin/Admin.css";
 import "../pages/admin/AdminOperations.css";
 
 const links = [
   ["/admin", "Overview", "▦"],
-  ["/admin/trips", "Group Trips", "🗺️"],
   ["/admin/categories", "Trip Categories", "◈"],
-  ["/admin/guides", "Guide Approvals", "🧭"],
-  ["/admin/bookings", "Direct Guide Bookings", "🎫"],
+  ["/admin/trips", "Group Trips", "🗺️"],
+  ["/admin/guides", "Guide Management", "🧭"],
 ];
 
 function AdminSignIn({ onSignIn }) {
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function signIn(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     setBusy(true);
-    setError("");
     try {
       const data = await apiRequest("auth/login", {
         method: "POST",
@@ -45,7 +43,11 @@ function AdminSignIn({ onSignIn }) {
             .join(" ") || fields.get("email"),
       });
     } catch (failure) {
-      setError(failure.message);
+      showSindibadAlert({
+        icon: "error",
+        title: "Sign-in failed",
+        text: failure.message,
+      });
     } finally {
       setBusy(false);
     }
@@ -72,7 +74,6 @@ function AdminSignIn({ onSignIn }) {
         <button className="ad-btn" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
-        {error && <p role="alert">{error}</p>}
         <Link className="ad-link" to="/">
           Back to Sindibad
         </Link>
@@ -100,9 +101,7 @@ export default function AdminLayout() {
           <aside className={`ad-side ${open ? "open" : ""}`}>
             <Link to="/" className="ad-logo">
               <img
-                src={
-                  isDark ? "/images/logo-dark.png" : "/images/logo-light.png"
-                }
+                src="/images/logo-dark.png"
                 alt="Sindibad home"
               />
             </Link>
@@ -130,7 +129,7 @@ export default function AdminLayout() {
               >
                 ☰
               </button>
-              <strong>{session.name}</strong>
+              <strong>Sindibad Admin</strong>
               <div className="ad-top-actions">
                 <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
                 <button

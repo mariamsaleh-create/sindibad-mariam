@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login, redirectByRole } from "../services/authService";
 import { useSettings } from "../context/SettingsContext";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "./Login.css";
 
 const T = {
@@ -82,14 +83,12 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
   const t = T[lang];
 
   async function submit(e) {
     e.preventDefault();
     if (submitLock.current) return;
-    setServerError("");
     const errs = {};
     if (!email.trim()) errs.email = t.eEmpty;
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) errs.email = t.eBad;
@@ -109,13 +108,18 @@ export default function Login() {
       store.setItem("user", JSON.stringify(user));
       navigate(redirectByRole[user.role] || "/");
     } catch (error) {
-      setServerError(
+      const message =
         error.code === "PENDING"
           ? t.pending
           : error.code === "CREDENTIALS"
             ? t.wrong
-            : t.unavailable,
-      );
+            : t.unavailable;
+      void showSindibadAlert({
+        icon: "error",
+        title: lang === "ar" ? "فشل تسجيل الدخول" : "Sign-in failed",
+        text: message,
+        isArabic: lang === "ar",
+      });
     } finally {
       setLoading(false);
     }
@@ -220,11 +224,6 @@ export default function Login() {
           <h2>{t.title}</h2>
           <p className="lg-sub">{t.sub}</p>
 
-          {serverError && (
-            <div className="lg-banner" role="alert">
-              {serverError}
-            </div>
-          )}
           <div className="lg-field">
             <label htmlFor="lg-email">{t.email}</label>
             <div className="lg-input">

@@ -69,3 +69,23 @@ export async function getTripCategories({ signal } = {}) {
   if (!Array.isArray(data)) throw new Error("Expected a list of categories");
   return data;
 }
+
+// Keep backend-created trips visually complete even before an admin uploads a photo.
+export function getTripImage(trip) {
+  if (trip?.tripImageUrl) return trip.tripImageUrl;
+  const text = `${trip?.title ?? ""} ${trip?.categoryName ?? ""}`.toLowerCase();
+  const matches = [
+    ["petra", "petra"],
+    ["wadi rum", "wadirum"],
+    ["rum", "wadirum"],
+    ["dead sea", "deadsea"],
+    ["jerash", "jerash"],
+    ["aqaba", "aqaba"],
+    ["amman", "amman"],
+    ["madaba", "madaba"],
+    ["ajloun", "ajloun"],
+    ["karak", "karak"],
+  ];
+  const match = matches.find(([name]) => text.includes(name));
+  return `/images/destinations/${match?.[1] ?? "amman"}.jpg`;
+}

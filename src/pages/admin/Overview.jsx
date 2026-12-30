@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAdminData } from "./useAdminData";
+import { showSindibadAlert } from "../../utils/sindibadAlert";
 
 const metrics = [
   ["totalPersons", "Registered users"],
@@ -77,11 +79,7 @@ function UpcomingTrips({ trips }) {
           Loading trips…
         </p>
       )}
-      {trips.error && (
-        <p role="alert" className="ad-sub">
-          Could not load trips. Use Refresh to try again.
-        </p>
-      )}
+      {trips.error && <p className="ad-sub">Could not load trips. Reload the page to try again.</p>}
       {!trips.loading && !trips.error && upcoming.length === 0 && (
         <p className="ad-sub">No upcoming trips.</p>
       )}
@@ -117,30 +115,25 @@ export default function Overview() {
   const stats = useAdminData("admin/dashboard/stats");
   const trips = useAdminData("admin/trips");
 
-  function refresh() {
-    stats.reload();
-    trips.reload();
-  }
+  useEffect(() => {
+    if (stats.error) showSindibadAlert({ icon: "error", title: "Could not load statistics", text: stats.error });
+  }, [stats.error]);
+
+  useEffect(() => {
+    if (trips.error) showSindibadAlert({ icon: "error", title: "Could not load trips", text: trips.error });
+  }, [trips.error]);
 
   return (
     <div className="ad-overview">
       <header className="ad-head">
         <h1>Dashboard Overview</h1>
-        <button
-          type="button"
-          className="ad-overview-refresh"
-          onClick={refresh}
-          disabled={stats.loading || trips.loading}
-        >
-          Refresh
-        </button>
       </header>
       {stats.loading && (
         <p role="status" className="ad-sub">
           Loading statistics…
         </p>
       )}
-      {stats.error && <p role="alert">{stats.error}</p>}
+      {stats.error && <p className="ad-sub">Could not load statistics. Reload the page to try again.</p>}
       {stats.data && (
         <>
           <div className="ad-overview-metrics">

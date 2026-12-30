@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { categoryLabelsAr } from "../data/homeData";
-import { getTripCategories, getTrips, localizeTrip } from "../services/trips";
+import { getTripCategories, getTrips, getTripImage, localizeTrip } from "../services/trips";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "../pages/Home.css";
+import "../pages/DestinationDetails.css";
 
 const initials = (name) =>
   name
@@ -17,7 +19,7 @@ export default function TripListings({
   standalone = false,
   showCategories = false,
 }) {
-  const { language, isArabic } = useSettings();
+  const { language, isArabic, formatMoney } = useSettings();
   const Heading = standalone ? "h1" : "h2";
 
   const [cat, setCat] = useState(null);
@@ -35,11 +37,19 @@ export default function TripListings({
         if (!controller.signal.aborted) setCategories(data);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setCategoriesFailed(true);
+        if (!controller.signal.aborted) {
+          setCategoriesFailed(true);
+          void showSindibadAlert({
+            icon: "error",
+            title: isArabic ? "تعذّر تحميل التصنيفات" : "Could not load categories",
+            text: isArabic ? "جرّب إعادة المحاولة." : "Please try again.",
+            isArabic,
+          });
+        }
       });
 
     return () => controller.abort();
-  }, [showCategories, categoryAttempt]);
+  }, [showCategories, categoryAttempt, isArabic]);
   const [tripsStatus, setTripsStatus] = useState("loading");
   const [attempt, setAttempt] = useState(0);
   const requestedCategory = showCategories ? cat : null;
@@ -56,11 +66,17 @@ export default function TripListings({
       .catch(() => {
         if (!controller.signal.aborted) {
           setTripsStatus("error");
+          void showSindibadAlert({
+            icon: "error",
+            title: isArabic ? "تعذّر تحميل الرحلات" : "Could not load trips",
+            text: isArabic ? "تأكد أن الباك شغّال وجرّب مرة أخرى." : "Check that the backend is running and try again.",
+            isArabic,
+          });
         }
       });
 
     return () => controller.abort();
-  }, [attempt, requestedCategory]);
+  }, [attempt, requestedCategory, isArabic]);
 
   const tripCategories = new Map();
   for (const row of showCategories ? (categories ?? []) : trips) {
@@ -88,6 +104,11 @@ export default function TripListings({
   function formatTripDate(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
+  }
+
+  function displayPrice(value) {
+    if (value == null || value === "") return "";
+    return formatMoney(value) ?? `${value} USD`;
   }
 
   const text = (ar, en) => (isArabic ? ar : en);
@@ -205,39 +226,36 @@ export default function TripListings({
           {shown
             .map((trip) => localizeTrip(trip, language))
             .map((trip) => (
-              <article className="card" key={trip.tripId}>
-                <div className="trip-img">
-                  {trip.tripImageUrl && (
-                    <img
-                      src={trip.tripImageUrl}
-                      alt=""
-                      loading="lazy"
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                      }}
-                    />
-                  )}
+              <Link className="card dd-expedition" key={trip.tripId} to={`/tours/${trip.tripId}`}>
+                <div className="trip-img" style={{ backgroundImage: `url("${getTripImage(trip)}")` }}>
                   {trip.startDate && (
                     <span className="date">
                       {formatTripDate(trip.startDate)}
                       {trip.endDate && <> – {formatTripDate(trip.endDate)}</>}
                     </span>
                   )}
+                  {trip.maxParticipants != null && (
+                    <span className="seats">
+                      {text("حتى", "Up to")} {trip.maxParticipants} {text("مسافرين", "guests")}
+                    </span>
+                  )}
+                  {trip.pricePerPerson != null && (
+                    <span className="price-tag">
+                      <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}
+                    </span>
+                  )}
                 </div>
 
                 <div className="card-body">
-                  <h3>
-                    <bdi>{trip.title}</bdi>
-                  </h3>
-                  {trip.description && (
-                    <p>
-                      <bdi>{trip.description}</bdi>
-                    </p>
-                  )}
+                  <p className="meta">
+                    {[trip.categoryName, trip.maxParticipants && `${text("حتى", "Max")} ${trip.maxParticipants} ${text("مسافرين", "travelers")}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <h3><bdi>{trip.title}</bdi></h3>
+                  {trip.description && <p className="dd-copy"><bdi>{trip.description}</bdi></p>}
 
-                  <div className="trip-card-footer">
+                  <div className="card-foot">
                     {trip.guideName && (
                       <div className="guide-mini">
                         <span className="avatar">
@@ -248,15 +266,12 @@ export default function TripListings({
                         </strong>
                       </div>
                     )}
-                    <Link
-                      to={`/checkout/${trip.tripId}`}
-                      className="trip-summary-link"
-                    >
-                      {text("عرض ملخّص الرحلة", "View trip summary")}
-                    </Link>
+                    <span className="btn dd-dossier">
+                      {text("تفاصيل الرحلة", "Full Dossier")}
+                    </span>
                   </div>
                 </div>
-              </article>
+              </Link>
             ))}
 
           {shown.length === 0 && (
