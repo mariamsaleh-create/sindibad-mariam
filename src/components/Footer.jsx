@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 
 const content = {
@@ -9,18 +8,7 @@ const content = {
       "© 2026 Sindibad Jordan Luxury Expeditions. All rights reserved.",
     cols: [
       {
-        title: "Destinations",
-        items: [
-          "Petra Treasury",
-          "Wadi Rum Monoliths",
-          "Dead Sea Mineral Coast",
-          "Jerash Decapolis",
-          "Aqaba Red Sea Coral",
-        ],
-      },
-      {
-        title: "Support",
-        contact: true,
+        title: "Concierge",
         items: [
           "Jordan Pass & Visas",
           "Private Chauffeurs",
@@ -57,8 +45,7 @@ const content = {
         ],
       },
       {
-        title: "الدعم",
-        contact: true,
+        title: "خطّط لرحلتك",
         items: [
           "الأردن باس وتأشيرات الدخول",
           "التنقّل مع سائق خاص",
@@ -66,22 +53,13 @@ const content = {
           "نصائح السفر والسلامة",
         ],
       },
-      {
-        title: "عن سندباد",
-        items: [
-          "قصتنا ورسالتنا",
-          "السياحة المستدامة",
-          "مكتبنا في عمّان",
-          "أخبارنا ومقالاتنا",
-          "انضم لفريقنا",
-        ],
-      },
+     
     ],
   },
 };
 
 export default function Footer() {
-  const { language, isArabic, currency, ratesLoading, ratesError } = useSettings();
+  const { language, isArabic } = useSettings();
   const { description, copyright, cols } = content[language];
 
   return (
@@ -111,7 +89,6 @@ export default function Footer() {
               <h4>{column.title}</h4>
 
               <ul>
-                {column.contact && <li><Link className="footer-contact-link" to="/contact">{isArabic ? "تواصل معنا" : "Contact Us"}</Link></li>}
                 {column.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -120,18 +97,7 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="copy">
-          <p>{copyright}</p>
-          {currency !== "USD" && <div className="footer-rates" role="status">
-            <span>{ratesLoading
-              ? (isArabic ? "جارٍ تحديث أسعار الصرف." : "Updating exchange rates.")
-              : ratesError
-                ? (isArabic ? "تعذّر تحديث أسعار الصرف. راجع رمز العملة بجانب السعر." : "Exchange rates unavailable. Check the currency shown next to each price.")
-                : (isArabic ? "الأسعار المحوّلة تقديرية." : "Converted prices are estimates.")}</span>
-            <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">{isArabic ? "مصدر أسعار الصرف" : "ExchangeRate-API"}</a>
-          </div>}
-          <Link to="/about">{isArabic ? "عن سندباد" : "About Sindibad"}</Link>
-        </div>
+        <div className="copy">{copyright}</div>
       </div>
     </footer>
   );

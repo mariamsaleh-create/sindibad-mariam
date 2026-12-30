@@ -10,7 +10,8 @@ function readGuideSession() {
     for (const storage of [localStorage, sessionStorage]) {
       const token = storage.getItem("token");
       const user = JSON.parse(storage.getItem("user") || "null");
-      if (user?.role === "guide" && token && !token.startsWith("mock-token-")) return { token, user };
+      if (user?.role === "guide" && token && !token.startsWith("mock-token-"))
+        return { token, user };
     }
   } catch {
     return null;
@@ -24,7 +25,7 @@ export default function GuideLayout() {
   const { isArabic } = useSettings();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const t = (ar, en) => isArabic ? ar : en;
+  const t = (ar, en) => (isArabic ? ar : en);
 
   if (!session) return <Navigate to="/login" replace />;
 
@@ -37,26 +38,52 @@ export default function GuideLayout() {
   }
 
   return (
-    <div className="ad-root" data-theme={isDark ? "dark" : "light"} dir={isArabic ? "rtl" : "ltr"}>
+    <div
+      className="ad-root"
+      data-theme={isDark ? "dark" : "light"}
+      dir={isArabic ? "rtl" : "ltr"}
+    >
       <aside className={open ? "ad-side open" : "ad-side"}>
         <Link to="/guide" className="ad-logo">
-          <img src={isDark ? "/images/logo-dark.png" : "/images/logo-light.png"} alt="Sindibad" />
+          <img
+            src="/images/logo-dark.png"
+            alt="Sindibad"
+          />
         </Link>
-        <nav className="ad-nav" aria-label={t("قائمة المرشد", "Guide navigation")}>
-          <NavLink end to="/guide" onClick={() => setOpen(false)}>{t("نظرة عامة", "Overview")}</NavLink>
-          <NavLink to="/guide/profile" onClick={() => setOpen(false)}>{t("الملف الشخصي", "My profile")}</NavLink>
+        <nav
+          className="ad-nav"
+          aria-label={t("قائمة المرشد", "Guide navigation")}
+        >
+          <NavLink end to="/guide" onClick={() => setOpen(false)}>
+            {t("نظرة عامة", "Overview")}
+          </NavLink>
+          <NavLink to="/guide/profile" onClick={() => setOpen(false)}>
+            {t("الملف الشخصي", "My profile")}
+          </NavLink>
         </nav>
       </aside>
       <div className="ad-main">
         <header className="ad-top">
-          <button type="button" className="ad-icon ad-menu" aria-expanded={open} aria-label={t("قائمة المرشد", "Toggle guide menu")} onClick={() => setOpen(!open)}>☰</button>
+          <button
+            type="button"
+            className="ad-icon ad-menu"
+            aria-expanded={open}
+            aria-label={t("قائمة المرشد", "Toggle guide menu")}
+            onClick={() => setOpen(!open)}
+          >
+            ☰
+          </button>
           <strong>{session.user.name}</strong>
           <div className="ad-top-actions">
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
-            <button type="button" className="ad-ghost" onClick={signOut}>{t("تسجيل الخروج", "Sign out")}</button>
+            <button type="button" className="ad-ghost" onClick={signOut}>
+              {t("تسجيل الخروج", "Sign out")}
+            </button>
           </div>
         </header>
-        <main className="ad-content"><Outlet context={{ token: session.token }} /></main>
+        <main className="ad-content">
+          <Outlet context={{ token: session.token }} />
+        </main>
       </div>
     </div>
   );

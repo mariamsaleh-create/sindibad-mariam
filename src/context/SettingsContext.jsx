@@ -1,25 +1,17 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import {
+  CURRENCIES,
   loadExchangeRates,
   formatPrice,
 } from "../services/currency";
 
 const SettingsContext = createContext(null);
 
-const supportedCurrencies = ["USD", "JOD", "SAR", "EUR"];
-
 export function SettingsProvider({ children }) {
   const [language, setLanguage] = useState(() => {
     try {
-      return localStorage.getItem("language") === "ar"
-        ? "ar"
-        : "en";
+      return localStorage.getItem("language") === "ar" ? "ar" : "en";
     } catch {
       return "en";
     }
@@ -29,9 +21,7 @@ export function SettingsProvider({ children }) {
     try {
       const savedCurrency = localStorage.getItem("currency");
 
-      return supportedCurrencies.includes(savedCurrency)
-        ? savedCurrency
-        : "USD";
+      return CURRENCIES.includes(savedCurrency) ? savedCurrency : "USD";
     } catch {
       return "USD";
     }
@@ -43,8 +33,7 @@ export function SettingsProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.documentElement.dir =
-      language === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
 
     try {
       localStorage.setItem("language", language);
@@ -102,7 +91,7 @@ export function SettingsProvider({ children }) {
   }
 
   function changeCurrency(value) {
-    if (supportedCurrencies.includes(value)) {
+    if (CURRENCIES.includes(value)) {
       setCurrency(value);
     }
   }
@@ -133,9 +122,7 @@ export function useSettings() {
   const settings = useContext(SettingsContext);
 
   if (!settings) {
-    throw new Error(
-      "useSettings must be used inside SettingsProvider"
-    );
+    throw new Error("useSettings must be used inside SettingsProvider");
   }
 
   return settings;

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { categories, regions, sortOptions, territories } from "../data/exploreData";
 import { useDestinationSettings } from "../context/useDestinationSettings";
 import DestinationCard from "../components/explore/DestinationCard";
+import TripListings from "../components/TripListings";
 import "./Explore.css";
 
 const [allCategories] = categories;
@@ -125,6 +126,7 @@ export default function Explore() {
           )}
         </section>
       </div>
+      <TripListings showCategories />
     </main>
   );
 }

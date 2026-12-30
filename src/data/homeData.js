@@ -55,6 +55,20 @@ export const categories = [
 
 export const trips = [
   {
+    id: 1,
+    date: "Oct 14 – 21",
+    seats: "4 Seats Left",
+    price: 1450,
+    days: "7 Days",
+    rating: "5.0 (128)",
+    title: "Grand Jordan Odyssey: From Roman Citadel to Red Sea Coast",
+    stops: "Amman → Jerash → Petra → Wadi Rum → Dead Sea",
+    guide: "Yousef Al-Olaimat",
+    role: "Verified Master Guide",
+    category: "Archaeology & Ruins",
+    img: "/images/destinations/amman.jpg",
+  },
+  {
     id: 2,
     date: "Nov 03 – 05",
     seats: "6 Seats Left",
@@ -66,7 +80,7 @@ export const trips = [
     guide: "Tariq Al-Majali",
     role: "Bedouin Tribe Native",
     category: "Desert Adventure",
-    img: "/images/trip2.jpg",
+    img: "/images/wadirum.jpg",
   },
   {
     id: 3,
@@ -80,7 +94,7 @@ export const trips = [
     guide: "Layla Haddad",
     role: "Licensed Archaeologist",
     category: "Bedouin Living",
-    img: "/images/trip3.jpg",
+    img: "/images/petra.jpg",
   },
 ];
 

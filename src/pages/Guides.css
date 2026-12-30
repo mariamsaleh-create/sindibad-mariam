@@ -1,0 +1,225 @@
+.gd-page {
+  padding-block: clamp(32px, 5vw, 64px);
+  color: var(--ink);
+}
+
+.gd-intro {
+  max-width: 720px;
+  margin-block-end: 32px;
+}
+
+.gd-intro h1 {
+  margin-block-end: 12px;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.3;
+}
+
+.gd-intro p {
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.gd-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block-end: 24px;
+}
+
+.gd-search {
+  width: min(100%, 440px);
+}
+
+.gd-search label {
+  display: block;
+  margin-block-end: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.gd-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.gd-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.gd-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gd-list {
+  border-block-start: 1px solid var(--line);
+}
+
+.gd-guide {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding-block: 28px;
+  border-block-end: 1px solid var(--line);
+}
+
+.gd-portrait {
+  width: 112px;
+  height: 140px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--card);
+}
+
+.gd-initials {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  font-size: 28px;
+  color: var(--muted);
+}
+
+.gd-bio h2 {
+  margin-block-end: 4px;
+  font-size: 22px;
+}
+
+.gd-role,
+.gd-languages {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.gd-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+  font-size: 13px;
+}
+
+.gd-rating > span:first-child {
+  color: var(--amber);
+}
+
+.gd-review-count {
+  margin-inline-start: 8px;
+  color: var(--muted);
+}
+
+.gd-description {
+  max-width: 680px;
+  line-height: 1.8;
+}
+
+.gd-specialties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-block: 12px;
+  color: var(--blue);
+  font-size: 13px;
+}
+
+.gd-empty {
+  padding-block: 32px;
+}
+
+.gd-empty button {
+  margin-block-start: 12px;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .gd-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .gd-search {
+    width: 100%;
+  }
+
+  .gd-guide {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .gd-portrait {
+    width: 72px;
+    height: 92px;
+  }
+
+  .gd-initials {
+    font-size: 22px;
+  }
+
+  .gd-bio h2 {
+    font-size: 20px;
+  }
+}
+
+.gd-intro .gd-booking-note {
+  margin-block-start: 12px;
+  font-weight: 600;
+}
+
+.gd-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gd-card-link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.gd-card-link:hover h2,
+.gd-card-link:focus-visible h2 {
+  text-decoration: underline;
+}
+
+.gd-back,
+.gd-profile-label {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.gd-back {
+  display: inline-block;
+  margin-block-end: 16px;
+}
+
+.gd-experience {
+  margin-block: 10px;
+  font-size: 14px;
+}
+
+.gd-about {
+  margin-block: 24px 16px;
+}
+
+.gd-details {
+  border-block-start: 1px solid var(--line);
+}
+
+.gd-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-block-end: 8px;
+}

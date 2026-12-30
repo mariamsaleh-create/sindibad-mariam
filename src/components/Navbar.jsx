@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import UserMenu from "./UserMenu";
 import SiteSettings from "./SiteSettings";
+import NotificationBell from "./NotificationBell";
 
 export default function Navbar() {
   const { isArabic } = useSettings();
@@ -9,19 +10,19 @@ export default function Navbar() {
   const links = [
     { id: "home", to: "/", label: isArabic ? "الرئيسية" : "Home" },
     {
+      id: "Category",
+      to: "/explore",
+      label: isArabic ? "التصنيفات" : "Category",
+    },
+    {
       id: "tours",
-      to: "/trips",
-      label: isArabic ? "الجولات" : "Tours",
+      to: "/tours",
+      label: isArabic ? "الرحلات" : "Tours",
     },
     {
       id: "guides",
-      to: "/#local-guides",
-      label: isArabic ? "المرشدون السياحيون" : "Tour Guides",
-    },
-    {
-      id: "about",
-      to: "/about",
-      label: isArabic ? "من نحن" : "About Us",
+      to: "/guides",
+      label: isArabic ? "المرشدون السياحيون" : "Guides",
     },
   ];
 
@@ -46,7 +47,7 @@ export default function Navbar() {
           aria-label={isArabic ? "القائمة الرئيسية" : "Main navigation"}
         >
           {links.map((link) => (
-            link.id === "guides" ? <Link key={link.id} to={link.to}>{link.label}</Link> : <NavLink key={link.id} to={link.to} end={link.to === "/"}>
+            <NavLink key={link.id} to={link.to} end={link.to === "/"}>
               {link.label}
             </NavLink>
           ))}
@@ -55,11 +56,8 @@ export default function Navbar() {
         <div className="nav-actions">
           <SiteSettings />
 
+          <NotificationBell />
           <UserMenu />
-
-          <Link to="/trips" className="btn btn-amber">
-            {isArabic ? "ابدأ رحلتك" : "Start Your Journey"}
-          </Link>
         </div>
       </div>
     </header>

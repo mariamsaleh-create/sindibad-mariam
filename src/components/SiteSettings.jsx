@@ -1,6 +1,7 @@
 import ThemeToggle from "./ThemeToggle";
 import { useTheme } from "../context/useTheme";
 import { useSettings } from "../context/SettingsContext";
+import { CURRENCIES } from "../services/currency";
 
 export default function SiteSettings() {
   const { language, changeLanguage, isArabic, currency, changeCurrency } =
@@ -49,10 +50,11 @@ export default function SiteSettings() {
         title={isArabic ? "عملة عرض الأسعار" : "Display currency"}
         style={selectStyle}
       >
-        <option value="USD">USD</option>
-        <option value="JOD">JOD</option>
-        <option value="SAR">SAR</option>
-        <option value="EUR">EUR</option>
+        {CURRENCIES.map((code) => (
+          <option key={code} value={code}>
+            {code}
+          </option>
+        ))}
       </select>
     </div>
   );

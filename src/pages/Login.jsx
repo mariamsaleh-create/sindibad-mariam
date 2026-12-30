@@ -1,26 +1,22 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { login, demoAccounts, redirectByRole } from "../services/authService";
+import { login, redirectByRole } from "../services/authService";
+import { useSettings } from "../context/SettingsContext";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "./Login.css";
 
 const T = {
   en: {
     back: "Back to Home",
-    portal: "CONCIERGE PORTAL",
+    portal: "SINDIBAD",
     title: "Welcome back",
     sub: "Sign in to continue your journey.",
-    demo: "One unified login for travelers, guides and admins",
-    demoHint: "Tap a role to auto-fill demo credentials",
-    roles: { tourist: "Tourist", guide: "Guide", admin: "Admin" },
     email: "Email",
     emailPh: "you@example.com",
     pass: "Password",
     remember: "Keep me signed in on this device",
-    forgot: "Forgot password?",
     signin: "Sign In",
     signing: "Signing in...",
-    or: "or continue with",
-    google: "Continue with Google",
     newTo: "New to Sindibad?",
     create: "Create an account",
     head: "Your Next Great Adventure Begins in Jordan.",
@@ -28,28 +24,24 @@ const T = {
     chips: ["Verified Guides", "Secure Booking", "Authentic Experiences"],
     eEmpty: "Please enter your email",
     eBad: "Enter a valid email address",
-    pShort: "Password must be at least 6 characters",
-    wrong: "Invalid email or password",
-    soon: "Google sign-in will be available soon",
-    reset: "Password reset is not available yet",
+    pRequired: "Please enter your password",
+    wrong:
+      "Email or password is incorrect, or this account is not approved or active yet.",
+    pending: "Your guide application is awaiting approval.",
+    unavailable:
+      "Sign-in could not be completed. Check the server connection and try again.",
   },
   ar: {
     back: "العودة للرئيسية",
-    portal: "بوابة الدخول",
+    portal: "سندباد",
     title: "مرحباً بعودتك",
     sub: "سجّل دخولك لتكمل رحلتك.",
-    demo: "تسجيل دخول تجريبي للمسافرين والمرشدين والإدارة",
-    demoHint: "اختار الحساب لتعبئة بيانات التجربة",
-    roles: { tourist: "مسافر", guide: "مرشد", admin: "إدارة" },
     email: "البريد الإلكتروني",
     emailPh: "you@example.com",
     pass: "كلمة المرور",
     remember: "ابقني مسجّلاً على هذا الجهاز",
-    forgot: "نسيت كلمة المرور؟",
     signin: "تسجيل الدخول",
     signing: "جارٍ الدخول...",
-    or: "أو تابع باستخدام",
-    google: "المتابعة عبر Google",
     newTo: "جديد على سندباد؟",
     create: "أنشئ حساباً",
     head: "مغامرتك العظيمة القادمة تبدأ في الأردن.",
@@ -57,45 +49,54 @@ const T = {
     chips: ["مرشدون موثّقون", "حجز آمن", "تجارب أصيلة"],
     eEmpty: "الرجاء إدخال البريد الإلكتروني",
     eBad: "أدخل بريداً إلكترونياً صحيحاً",
-    pShort: "كلمة المرور 6 أحرف على الأقل",
-    wrong: "البريد أو كلمة المرور غير صحيحة",
-    soon: "تسجيل الدخول عبر Google سيتوفر قريباً",
-    reset: "استعادة كلمة المرور غير متاحة حاليًا",
+    pRequired: "أدخل كلمة المرور",
+    wrong:
+      "راجع البريد وكلمة المرور، وتأكد أن الحساب نشط وطلب المرشد موافق عليه.",
+    pending: "طلب انضمامك كمرشد بانتظار موافقة الإدارة.",
+    unavailable: "تعذّر تسجيل الدخول. تأكد من الاتصال بالسيرفر وجرّب مجددًا.",
   },
 };
 
 export default function Login() {
   const navigate = useNavigate();
-  const [dark, setDark] = useState(true);
-  const [lang, setLang] = useState("en");
+  const submitLock = useRef(false);
+  const { language: lang, changeLanguage: setLang } = useSettings();
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem("theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const theme = dark ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // Theme still works when storage is unavailable.
+    }
+  }, [dark]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState("");
-  const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const t = T[lang];
 
-  function fill(role) {
-    setEmail(demoAccounts[role].email);
-    setPassword(demoAccounts[role].password);
-    setErrors({});
-    setServerError("");
-  }
-
   async function submit(e) {
     e.preventDefault();
-    setServerError("");
-    setInfo("");
+    if (submitLock.current) return;
     const errs = {};
     if (!email.trim()) errs.email = t.eEmpty;
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) errs.email = t.eBad;
-    if (password.length < 6) errs.password = t.pShort;
+    if (!password.trim()) errs.password = t.pRequired;
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
+    submitLock.current = true;
     setLoading(true);
     try {
       const { token, user } = await login(email.trim(), password);
@@ -106,8 +107,19 @@ export default function Login() {
       store.setItem("token", token);
       store.setItem("user", JSON.stringify(user));
       navigate(redirectByRole[user.role] || "/");
-    } catch {
-      setServerError(t.wrong);
+    } catch (error) {
+      const message =
+        error.code === "PENDING"
+          ? t.pending
+          : error.code === "CREDENTIALS"
+            ? t.wrong
+            : t.unavailable;
+      void showSindibadAlert({
+        icon: "error",
+        title: lang === "ar" ? "فشل تسجيل الدخول" : "Sign-in failed",
+        text: message,
+        isArabic: lang === "ar",
+      });
     } finally {
       setLoading(false);
     }
@@ -121,7 +133,10 @@ export default function Login() {
     >
       <section className="lg-hero">
         <Link to="/" className="lg-logo">
-          <img src="/images/logo.png" alt="Sindibad" />
+          <img
+            src="/images/logo-dark.png"
+            alt={lang === "ar" ? "سندباد" : "Sindibad"}
+          />
         </Link>
         <div>
           <span className="lg-badge">JORDAN HERITAGE & LUXURY EXPEDITIONS</span>
@@ -159,41 +174,55 @@ export default function Login() {
             </div>
             <button
               type="button"
-              className="lg-icon"
+              className="lg-theme-toggle"
               onClick={() => setDark(!dark)}
-              aria-label="Toggle theme"
+              aria-label={
+                lang === "ar"
+                  ? dark
+                    ? "تفعيل الوضع الفاتح"
+                    : "تفعيل الوضع الداكن"
+                  : dark
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+              }
             >
-              {dark ? "🌙" : "☀️"}
+              {dark ? (
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+                </svg>
+              ) : (
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20.9 13.1A9 9 0 0 1 10.9 3.1a9 9 0 1 0 10 10Z" />
+                </svg>
+              )}
             </button>
           </div>
         </div>
 
-        <form className="lg-card" onSubmit={submit} noValidate>
+        <form className="lg-card " onSubmit={submit} noValidate>
           <span className="lg-eyebrow">{t.portal}</span>
           <h2>{t.title}</h2>
           <p className="lg-sub">{t.sub}</p>
-
-          <div className="lg-roles">
-            <p><strong>{t.demo}</strong><br />{t.demoHint}</p>
-            <div>
-              {Object.keys(demoAccounts).map((role) => (
-                <button type="button" key={role} onClick={() => fill(role)}>
-                  {t.roles[role]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {serverError && (
-            <div className="lg-banner" role="alert">
-              {serverError}
-            </div>
-          )}
-          {info && (
-            <div className="lg-banner info" role="status">
-              {info}
-            </div>
-          )}
 
           <div className="lg-field">
             <label htmlFor="lg-email">{t.email}</label>
@@ -230,7 +259,15 @@ export default function Login() {
                 type="button"
                 className="lg-eye"
                 onClick={() => setShow(!show)}
-                aria-label="Show or hide password"
+                aria-label={
+                  lang === "ar"
+                    ? show
+                      ? "إخفاء كلمة المرور"
+                      : "إظهار كلمة المرور"
+                    : show
+                      ? "Hide password"
+                      : "Show password"
+                }
               >
                 {show ? "🙈" : "👁"}
               </button>
@@ -251,26 +288,10 @@ export default function Login() {
               />{" "}
               {t.remember}
             </label>
-            <button
-              type="button"
-              className="lg-link"
-              onClick={() => setInfo(t.reset)}
-            >
-              {t.forgot}
-            </button>
           </div>
 
           <button className="lg-submit" disabled={loading}>
             {loading ? t.signing : t.signin}
-          </button>
-
-          <div className="lg-or">{t.or}</div>
-          <button
-            type="button"
-            className="lg-google"
-            onClick={() => setInfo(t.soon)}
-          >
-            G&nbsp; {t.google}
           </button>
 
           <p className="lg-new">

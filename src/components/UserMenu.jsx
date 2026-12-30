@@ -34,6 +34,16 @@ export default function UserMenu() {
     };
   }, []);
 
+  useEffect(() => {
+    const refresh = () => setUser(readUser());
+    window.addEventListener("profile-updated", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("profile-updated", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
   const logout = () => {
     ["token", "user"].forEach((key) => {
       localStorage.removeItem(key);
@@ -63,7 +73,17 @@ export default function UserMenu() {
         aria-label={isArabic ? "قائمة الحساب" : "Account menu"}
         aria-expanded={open}
       >
-        <img src="/images/user-icon.png" alt="" />
+        <img
+          src={user.profileImage || "/images/user-icon.png"}
+          alt=""
+          style={{ borderRadius: "50%", objectFit: user.profileImage ? "cover" : "contain" }}
+          onError={(event) => {
+            event.currentTarget.onerror = null;
+            if (!event.currentTarget.src.endsWith("/images/user-icon.png")) {
+              event.currentTarget.src = "/images/user-icon.png";
+            }
+          }}
+        />
       </button>
 
       {open && (
@@ -72,6 +92,10 @@ export default function UserMenu() {
             <strong>{user.name}</strong>
             <span dir="ltr">{user.email}</span>
           </div>
+
+          <Link to="/profile" onClick={() => setOpen(false)}>
+            {isArabic ? "ملفي الشخصي" : "My profile"}
+          </Link>
 
           {dashboard && (
             <Link to={dashboard[0]} onClick={() => setOpen(false)}>

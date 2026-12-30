@@ -1,10 +1,33 @@
 .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   color: #fff;
   padding: 90px 0 40px;
-  background:
-    linear-gradient(180deg, rgba(11, 26, 46, 0.3), rgba(11, 26, 46, 0.8)),
-    url("/images/hero.png") center/cover,
-    #2a1d14;
+  background: #2a1d14;
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 26, 46, 0.3),
+    rgba(11, 26, 46, 0.8)
+  );
+  pointer-events: none;
 }
 
 .badge {
@@ -227,6 +250,11 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+  text-decoration: none;
+}
+
+.card:hover {
+  color: var(--ink);
 }
 
 .card-body {
@@ -237,6 +265,20 @@
   height: 180px;
   position: relative;
   background: #6b4a2f center/cover;
+}
+
+.trip-img.no-photo {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0b1a2e, #16406a);
+}
+
+.trip-img.no-photo::after {
+  content: "Sindibad";
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .date,
@@ -521,21 +563,4 @@
   .home-approach-photo {
     height: 280px;
   }
-}
-#local-guides,
-#destinations { scroll-margin-top: 85px; }
-
-.trip-card-link {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-
-.trip-card-link:hover .link {
-  text-decoration: underline;
-}
-
-.trip-card-link:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 4px;
 }

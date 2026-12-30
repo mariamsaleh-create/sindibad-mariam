@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { categoryLabelsAr } from "../data/homeData";
-import { getTrips, localizeTrip } from "../services/trips";
+import { getTripCategories, getTrips, getTripImage, localizeTrip } from "../services/trips";
+import { showSindibadAlert } from "../utils/sindibadAlert";
 import "../pages/Home.css";
+import "../pages/DestinationDetails.css";
 
 const initials = (name) =>
   name
@@ -13,52 +15,86 @@ const initials = (name) =>
     .slice(0, 2)
     .join("");
 
-export default function TripListings({ standalone = false }) {
-  const { language, isArabic } = useSettings();
-  const [params] = useSearchParams();
-  const keyword = params.get("keyword")?.trim() || "";
-  const date = params.get("date") || "";
-  const travelers = Number(params.get("travelers")) || 0;
-  const amount = new Intl.NumberFormat(isArabic ? "ar-JO" : "en-US");
+export default function TripListings({
+  standalone = false,
+  showCategories = false,
+}) {
+  const { language, isArabic, formatMoney } = useSettings();
   const Heading = standalone ? "h1" : "h2";
 
   const [cat, setCat] = useState(null);
-  const [result, setResult] = useState({ key: null, trips: [], status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  const requestKey = `${keyword}:${attempt}`;
-  const { trips, status: tripsStatus } = result.key === requestKey ? result : { trips: [], status: "loading" };
+  const [trips, setTrips] = useState([]);
+  const [categories, setCategories] = useState(null);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [categoryAttempt, setCategoryAttempt] = useState(0);
 
   useEffect(() => {
+    if (!showCategories) return;
     const controller = new AbortController();
 
-    getTrips({ signal: controller.signal, keyword })
+    getTripCategories({ signal: controller.signal })
       .then((data) => {
-        if (controller.signal.aborted) return;
-        const upcoming = data.filter((trip) => trip.tripStatus === "Upcoming");
-        setResult({ key: requestKey, trips: upcoming, status: "ready" });
+        if (!controller.signal.aborted) setCategories(data);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setResult({ key: requestKey, trips: [], status: "error" });
+          setCategoriesFailed(true);
+          void showSindibadAlert({
+            icon: "error",
+            title: isArabic ? "تعذّر تحميل التصنيفات" : "Could not load categories",
+            text: isArabic ? "جرّب إعادة المحاولة." : "Please try again.",
+            isArabic,
+          });
         }
       });
 
     return () => controller.abort();
-  }, [requestKey, keyword]);
+  }, [showCategories, categoryAttempt, isArabic]);
+  const [tripsStatus, setTripsStatus] = useState("loading");
+  const [attempt, setAttempt] = useState(0);
+  const requestedCategory = showCategories ? cat : null;
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getTrips({ categoryId: requestedCategory, signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setTrips(data);
+        setTripsStatus("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setTripsStatus("error");
+          void showSindibadAlert({
+            icon: "error",
+            title: isArabic ? "تعذّر تحميل الرحلات" : "Could not load trips",
+            text: isArabic ? "تأكد أن الباك شغّال وجرّب مرة أخرى." : "Check that the backend is running and try again.",
+            isArabic,
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [attempt, requestedCategory, isArabic]);
 
   const tripCategories = new Map();
-  for (const trip of trips) {
-    if (trip.categoryId != null && trip.categoryName) {
-      tripCategories.set(trip.categoryId, trip.categoryName);
+  for (const row of showCategories ? (categories ?? []) : trips) {
+    if (row.categoryId != null && row.categoryName) {
+      tripCategories.set(row.categoryId, row.categoryName);
     }
   }
 
-  const activeCategory = tripCategories.has(cat) ? cat : null;
-  const shown = trips.filter((trip) => (activeCategory === null || trip.categoryId === activeCategory)
-    && (!date || trip.startDate?.slice(0, 10) === date)
-    && (!travelers || trip.maxParticipants >= travelers));
+  const shown =
+    showCategories || cat === null
+      ? trips
+      : trips.filter((trip) => trip.categoryId === cat);
+
+  function chooseCategory(id) {
+    if (cat === id) return;
+    if (showCategories) setTripsStatus("loading");
+    setCat(id);
+  }
 
   const dateFormatter = new Intl.DateTimeFormat(isArabic ? "ar-JO" : "en-US", {
     day: "numeric",
@@ -70,17 +106,28 @@ export default function TripListings({ standalone = false }) {
     return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
   }
 
+  function displayPrice(value) {
+    if (value == null || value === "") return "";
+    return formatMoney(value) ?? `${value} USD`;
+  }
+
   const text = (ar, en) => (isArabic ? ar : en);
 
   return (
-    <section className={`section container${standalone ? " trip-listings-page" : ""}`}>
+    <section className="section container">
       <div className="sec-head">
         <div>
           <span className="eyebrow">
             {text("رحلات بمجموعات صغيرة", "Curated small groups")}
           </span>
 
-          <Heading>{standalone ? text("الرحلات", "Trips") : text("اختر مغامرتك القادمة", "Handcrafted Expeditions")}</Heading>
+          <Heading>
+            {showCategories
+              ? text("تصنيفات الرحلات", "Trip categories")
+              : standalone
+                ? text("الرحلات", "Trips")
+                : text("اختر مغامرتك القادمة", "Handcrafted Expeditions")}
+          </Heading>
 
           <p>
             {text(
@@ -90,13 +137,15 @@ export default function TripListings({ standalone = false }) {
           </p>
         </div>
 
-        {tripsStatus === "ready" && trips.length > 0 && (
+        {(showCategories
+          ? tripCategories.size > 0
+          : tripsStatus === "ready" && trips.length > 0) && (
           <div className="chips">
             <button
               type="button"
-              className={activeCategory === null ? "chip on" : "chip"}
-              aria-pressed={activeCategory === null}
-              onClick={() => setCat(null)}
+              className={cat === null ? "chip on" : "chip"}
+              aria-pressed={cat === null}
+              onClick={() => chooseCategory(null)}
             >
               {text("كل الرحلات", "All Trips")}
             </button>
@@ -104,9 +153,9 @@ export default function TripListings({ standalone = false }) {
               <button
                 type="button"
                 key={id}
-                className={activeCategory === id ? "chip on" : "chip"}
-                aria-pressed={activeCategory === id}
-                onClick={() => setCat(id)}
+                className={cat === id ? "chip on" : "chip"}
+                aria-pressed={cat === id}
+                onClick={() => chooseCategory(id)}
               >
                 {isArabic ? categoryLabelsAr[name] || name : name}
               </button>
@@ -115,86 +164,126 @@ export default function TripListings({ standalone = false }) {
         )}
       </div>
 
+      {showCategories &&
+        categories === null &&
+        (categoriesFailed ? (
+          <div>
+            <p role="alert">
+              {text("تعذّر تحميل التصنيفات.", "Couldn't load categories.")}
+            </p>
+            <button
+              type="button"
+              className="btn btn-blue"
+              onClick={() => {
+                setCategoriesFailed(false);
+                setCategoryAttempt((current) => current + 1);
+              }}
+            >
+              {text("إعادة المحاولة", "Try again")}
+            </button>
+          </div>
+        ) : (
+          <p role="status">
+            {text("جارٍ تحميل التصنيفات…", "Loading categories…")}
+          </p>
+        ))}
+      {showCategories && categories?.length === 0 && (
+        <p role="status">
+          {text(
+            "ما في تصنيفات رحلات حاليًا.",
+            "No trip categories are available.",
+          )}
+        </p>
+      )}
+
       {tripsStatus === "loading" && (
         <p role="status">{text("جارٍ تحميل الرحلات…", "Loading trips…")}</p>
       )}
 
       {tripsStatus === "error" && (
-        <div className="card card-body trip-listings-offline">
+        <div>
           <p role="alert">
             {text(
-              "الرحلات المباشرة غير متاحة حالياً.",
-              "Live trips are temporarily unavailable.",
+              "ما قدرنا نحمّل الرحلات. جرّب مرة ثانية.",
+              "We couldn't load the trips. Please try again.",
             )}
           </p>
-          <div className="trip-listings-actions">
           <button
             type="button"
             className="btn btn-blue"
             onClick={() => {
+              setTripsStatus("loading");
               setAttempt((current) => current + 1);
             }}
           >
             {text("إعادة المحاولة", "Try again")}
           </button>
-          </div>
         </div>
       )}
 
       {tripsStatus === "ready" && (
         <div className="cards3">
-          {shown.map((trip) => localizeTrip(trip, language)).map((trip) => (
-            <Link className="card trip-card-link" key={trip.tripId} to={`/trips/${trip.tripId}`}>
-              <div className="trip-img">
-                {trip.tripImageUrl && (
-                  <img
-                    src={trip.tripImageUrl}
-                    alt=""
-                    loading="lazy"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                )}
-                {trip.pricePerPerson != null && <span className="price-tag"><bdi>{amount.format(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}</span>}
-                {trip.startDate && (
-                  <span className="date">
-                    {formatTripDate(trip.startDate)}
-                    {trip.endDate && <> – {formatTripDate(trip.endDate)}</>}
-                  </span>
-                )}
-              </div>
-
-              <div className="card-body">
-                <h3><bdi>{trip.title}</bdi></h3>
-                {trip.maxParticipants != null && <p className="meta">{text("الحد الأقصى:", "Maximum group size:")} {amount.format(trip.maxParticipants)}</p>}
-                {trip.description && <p><bdi>{trip.description}</bdi></p>}
-
-                <div className="trip-card-footer">
-                  {trip.guideName && (
-                    <div className="guide-mini">
-                      <span className="avatar">{initials(trip.guideName)}</span>
-                      <strong><bdi>{trip.guideName}</bdi></strong>
-                    </div>
+          {shown
+            .map((trip) => localizeTrip(trip, language))
+            .map((trip) => (
+              <Link className="card dd-expedition" key={trip.tripId} to={`/tours/${trip.tripId}`}>
+                <div className="trip-img" style={{ backgroundImage: `url("${getTripImage(trip)}")` }}>
+                  {trip.startDate && (
+                    <span className="date">
+                      {formatTripDate(trip.startDate)}
+                      {trip.endDate && <> – {formatTripDate(trip.endDate)}</>}
+                    </span>
                   )}
-                  <span className="link">{text("تفاصيل الرحلة", "View trip details")}</span>
+                  {trip.maxParticipants != null && (
+                    <span className="seats">
+                      {text("حتى", "Up to")} {trip.maxParticipants} {text("مسافرين", "guests")}
+                    </span>
+                  )}
+                  {trip.pricePerPerson != null && (
+                    <span className="price-tag">
+                      <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}
+                    </span>
+                  )}
                 </div>
-              </div>
-            </Link>
-          ))}
+
+                <div className="card-body">
+                  <p className="meta">
+                    {[trip.categoryName, trip.maxParticipants && `${text("حتى", "Max")} ${trip.maxParticipants} ${text("مسافرين", "travelers")}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <h3><bdi>{trip.title}</bdi></h3>
+                  {trip.description && <p className="dd-copy"><bdi>{trip.description}</bdi></p>}
+
+                  <div className="card-foot">
+                    {trip.guideName && (
+                      <div className="guide-mini">
+                        <span className="avatar">
+                          {initials(trip.guideName)}
+                        </span>
+                        <strong>
+                          <bdi>{trip.guideName}</bdi>
+                        </strong>
+                      </div>
+                    )}
+                    <span className="btn dd-dossier">
+                      {text("تفاصيل الرحلة", "Full Dossier")}
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
 
           {shown.length === 0 && (
             <p role="status">
-              {trips.length === 0
+              {cat === null
                 ? text(
                     "ما في رحلات متاحة حاليًا.",
                     "No trips are available right now.",
                   )
                 : text(
-                    "ما في رحلات بتطابق البحث والفلاتر.",
-                    "No trips match your search and filters.",
+                    "ما في رحلات ضمن هذا التصنيف حاليًا.",
+                    "No trips in this category right now.",
                   )}
             </p>
           )}

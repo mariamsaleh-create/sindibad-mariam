@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAdminData } from "./useAdminData";
+import { showSindibadAlert } from "../../utils/sindibadAlert";
 
 const metrics = [
   ["totalPersons", "Registered users"],
@@ -17,8 +19,8 @@ const activity = [
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const display = (value) => value == null ? "—" : number.format(value);
-const displayDate = (value) => value ? date.format(new Date(value)) : "—";
+const display = (value) => (value == null ? "—" : number.format(value));
+const displayDate = (value) => (value ? date.format(new Date(value)) : "—");
 
 function ActivityChart({ stats }) {
   const maximum = Math.max(1, ...activity.map(([field]) => stats[field] ?? 0));
@@ -26,7 +28,10 @@ function ActivityChart({ stats }) {
   const limit = step * 4;
 
   return (
-    <section className="ad-card ad-overview-activity" aria-labelledby="ad-activity-title">
+    <section
+      className="ad-card ad-overview-activity"
+      aria-labelledby="ad-activity-title"
+    >
       <h2 id="ad-activity-title">Platform activity</h2>
       <p className="ad-sub">Current counts across the platform</p>
       <div className="ad-overview-chart">
@@ -39,12 +44,13 @@ function ActivityChart({ stats }) {
           {activity.map(([field, label]) => (
             <div key={field} className="ad-chart-column">
               <dt>{label}</dt>
-              <dd style={{ "--bar-height": `${((stats[field] ?? 0) / limit) * 100}%` }}>
+              <dd
+                style={{
+                  "--bar-height": `${((stats[field] ?? 0) / limit) * 100}%`,
+                }}
+              >
                 <span className="ad-chart-value">{display(stats[field])}</span>
-                <span
-                  className="ad-chart-fill"
-                  aria-hidden="true"
-                />
+                <span className="ad-chart-fill" aria-hidden="true" />
               </dd>
             </div>
           ))}
@@ -64,16 +70,29 @@ function UpcomingTrips({ trips }) {
     <section className="ad-card ad-overview-trips">
       <header>
         <h2>Upcoming trips</h2>
-        <Link className="ad-link" to="/admin/trips">Manage trips →</Link>
+        <Link className="ad-link" to="/admin/trips">
+          Manage trips →
+        </Link>
       </header>
-      {trips.loading && <p role="status" className="ad-sub">Loading trips…</p>}
-      {trips.error && <p role="alert" className="ad-sub">Could not load trips. Use Refresh to try again.</p>}
-      {!trips.loading && !trips.error && upcoming.length === 0 && <p className="ad-sub">No upcoming trips.</p>}
+      {trips.loading && (
+        <p role="status" className="ad-sub">
+          Loading trips…
+        </p>
+      )}
+      {trips.error && <p className="ad-sub">Could not load trips. Reload the page to try again.</p>}
+      {!trips.loading && !trips.error && upcoming.length === 0 && (
+        <p className="ad-sub">No upcoming trips.</p>
+      )}
       {upcoming.length > 0 && (
         <div className="ad-table-wrap">
           <table className="ad-table">
             <thead>
-              <tr><th scope="col">Trip</th><th scope="col">Departure</th><th scope="col">Guide</th><th scope="col">Capacity</th></tr>
+              <tr>
+                <th scope="col">Trip</th>
+                <th scope="col">Departure</th>
+                <th scope="col">Guide</th>
+                <th scope="col">Capacity</th>
+              </tr>
             </thead>
             <tbody>
               {upcoming.map((trip) => (
@@ -96,21 +115,25 @@ export default function Overview() {
   const stats = useAdminData("admin/dashboard/stats");
   const trips = useAdminData("admin/trips");
 
-  function refresh() {
-    stats.reload();
-    trips.reload();
-  }
+  useEffect(() => {
+    if (stats.error) showSindibadAlert({ icon: "error", title: "Could not load statistics", text: stats.error });
+  }, [stats.error]);
+
+  useEffect(() => {
+    if (trips.error) showSindibadAlert({ icon: "error", title: "Could not load trips", text: trips.error });
+  }, [trips.error]);
 
   return (
     <div className="ad-overview">
       <header className="ad-head">
         <h1>Dashboard Overview</h1>
-        <button type="button" className="ad-overview-refresh" onClick={refresh} disabled={stats.loading || trips.loading}>
-          Refresh
-        </button>
       </header>
-      {stats.loading && <p role="status" className="ad-sub">Loading statistics…</p>}
-      {stats.error && <p role="alert">{stats.error}</p>}
+      {stats.loading && (
+        <p role="status" className="ad-sub">
+          Loading statistics…
+        </p>
+      )}
+      {stats.error && <p className="ad-sub">Could not load statistics. Reload the page to try again.</p>}
       {stats.data && (
         <>
           <div className="ad-overview-metrics">
@@ -125,9 +148,13 @@ export default function Overview() {
             <ActivityChart stats={stats.data} />
             <section className="ad-card ad-overview-approvals">
               <h2>Guide approvals</h2>
-              <p className="ad-big">{display(stats.data.pendingGuideApprovals)}</p>
+              <p className="ad-big">
+                {display(stats.data.pendingGuideApprovals)}
+              </p>
               <p className="ad-sub">Applications awaiting review</p>
-              <Link className="ad-link" to="/admin/guides">Review applications →</Link>
+              <Link className="ad-link" to="/admin/guides">
+                Review applications →
+              </Link>
             </section>
           </div>
         </>

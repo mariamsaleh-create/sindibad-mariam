@@ -1,80 +1,51 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAdminData } from "./useAdminData";
+import { confirmSindibadAction, showSindibadAlert } from "../../utils/sindibadAlert";
 import "./AdminOperations.css";
 
 function useOperation() {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function run(action) {
+  async function run(action, success) {
     setBusy(true);
-    setError("");
-    try { await action(); }
-    catch (failure) { setError(failure.message); }
+    try {
+      await action();
+      if (success) {
+        showSindibadAlert({ icon: "success", title: "Success", text: success });
+      }
+    }
+    catch (failure) {
+      showSindibadAlert({ icon: "error", title: "Action failed", text: failure.message });
+    }
     finally { setBusy(false); }
   }
-  return { busy, error, run };
+  return { busy, run };
 }
 
-function Heading({ title, source }) {
-  return <header className="ad-head"><h1>{title}</h1><button className="ad-ghost" disabled={source.loading} onClick={source.reload}>Refresh</button></header>;
+function Heading({ title }) {
+  return <header className="ad-head"><h1>{title}</h1></header>;
 }
 
-function Feedback({ source, operation, empty }) {
+function Feedback({ source, empty }) {
+  useEffect(() => {
+    if (source.error) {
+      showSindibadAlert({ icon: "error", title: "Could not load data", text: source.error });
+    }
+  }, [source.error]);
+
   return <>
     {source.loading && <p role="status">Loading…</p>}
-    {source.error && <p role="alert">{source.error}</p>}
-    {operation?.error && <p role="alert">{operation.error}</p>}
+    {source.error && <p className="ad-muted">Could not load this data. Refresh the page to try again.</p>}
     {!source.loading && !source.error && !source.data?.length && <p>{empty}</p>}
   </>;
 }
 
 export function GuideApprovals() {
-  const source = useAdminData("admin/guides/pending");
-  const operation = useOperation();
-  const [guideId, setGuideId] = useState("");
-
-  function decide(guide, status) {
-    void operation.run(async () => {
-      await source.request(`admin/guides/${guide.guideId}/approval?status=${status}`, { method: "PUT" });
-      source.reload();
-    });
-  }
-
-  function suspend(event) {
-    event.preventDefault();
-    if (!window.confirm(`Suspend guide #${guideId}?`)) return;
-    void operation.run(async () => {
-      await source.request(`admin/guides/${guideId}`, { method: "DELETE" });
-      setGuideId("");
-      source.reload();
-    });
-  }
-
   return <>
-    <Heading title="Guide Approvals" source={source} />
+    <Heading title="Guide Management" />
     <section className="ad-card ad-ops-section">
-      <h2>Pending applications</h2>
-      <Feedback source={source} operation={operation} empty="No pending applications." />
-      {source.data?.map((guide) => <article className="ad-guide ad-ops-guide" key={guide.guideId}>
-        <div className="grow">
-          <strong>{guide.firstName} {guide.lastName} · #{guide.guideId}</strong>
-          <p className="ad-muted">{guide.email} {guide.phoneNumber}</p>
-          {guide.bio && <p>{guide.bio}</p>}
-          <p className="ad-muted">{guide.experienceYears ?? "—"} years of experience · {guide.availableDays ?? "—"} {guide.startTime} {guide.endTime}</p>
-        </div>
-        <div className="ad-ops-actions">
-          <button className="ad-ghost" disabled={operation.busy} onClick={() => decide(guide, "Rejected")}>Reject</button>
-          <button className="ad-btn" disabled={operation.busy} onClick={() => decide(guide, "Approved")}>Approve</button>
-        </div>
-      </article>)}
+      <h2>Guide approvals and availability</h2>
+      <p className="ad-muted">The current backend exposes guide suspension only. Approval and availability endpoints are not available yet.</p>
     </section>
-    <form className="ad-card ad-ops-section" onSubmit={suspend}>
-      <h2>Suspend guide access</h2>
-      <div className="ad-ops-filters">
-        <label>Guide ID<input required type="number" min="1" value={guideId} onChange={(event) => setGuideId(event.target.value)} /></label>
-        <button className="ad-ghost" disabled={operation.busy}>Suspend guide</button>
-      </div>
-    </form>
   </>;
 }
 
@@ -117,14 +88,14 @@ export function ManageCategories() {
       });
       setDraft(null);
       source.reload();
-    });
+    }, "Category saved.");
   }
 
   return <>
     <Heading title="Trip Categories" source={source} />
     <section className="ad-card ad-ops-section">
       <button className="ad-btn" disabled={operation.busy} onClick={() => setDraft({ categoryName: "", description: "" })}>Add category</button>
-      <Feedback source={source} operation={operation} empty="No categories." />
+      <Feedback source={source} empty="No categories." />
       {draft && <form className="ad-ops-filters" onSubmit={save}>
         <label>Name<input required value={draft.categoryName} onChange={(event) => setDraft({ ...draft, categoryName: event.target.value })} /></label>
         <label>Description<input value={draft.description ?? ""} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
@@ -135,12 +106,13 @@ export function ManageCategories() {
         <div className="grow"><strong>{category.categoryName}</strong><p className="ad-muted">{category.description}</p></div>
         <div className="ad-ops-actions">
           <button className="ad-ghost" disabled={operation.busy} onClick={() => setDraft(category)}>Edit</button>
-          <button className="ad-ghost" disabled={operation.busy} onClick={() => {
-            if (window.confirm(`Delete "${category.categoryName}"?`)) void operation.run(async () => {
+          <button className="ad-ghost" disabled={operation.busy} onClick={async () => {
+            const confirmation = await confirmSindibadAction({ title: "Delete category?", text: `Delete "${category.categoryName}"?`, confirmText: "Delete" });
+            if (confirmation.isConfirmed) void operation.run(async () => {
               await source.request(`admin/categories/${category.categoryId}`, { method: "DELETE" });
               setDraft((current) => current?.categoryId === category.categoryId ? null : current);
               source.reload();
-            });
+            }, "Category deleted.");
           }}>Delete</button>
         </div>
       </article>)}

@@ -1,24 +1,34 @@
-import { Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { Routes, Route, Outlet } from "react-router-dom";
 import { SettingsProvider } from "./context/SettingsContext";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import AdminLayout from "./components/AdminLayout";
+import GuideLayout from "./components/GuideLayout";
 
 import Home from "./pages/Home";
-import Trips from "./pages/Trips";
-import DestinationDetails from "./pages/DestinationDetails";
-import Tours, { TourDetails } from "./pages/Tours";
-import BackendTripDetails from "./pages/BackendTripDetails";
-import { About, Contact } from "./pages/Company";
+import Profile from "./pages/Profile";
 import Login from "./pages/Login";
-import GuideProfile from "./pages/GuideProfile";
-import GuideOverview from "./pages/GuideOverview";
-import GuideLayout from "./components/GuideLayout";
 import Checkout from "./pages/Checkout";
+import Guides, { GuideDetails } from "./pages/Guides";
+import Tours, { TourDetails } from "./pages/Tours";
+import Trips from "./pages/Trips";
+import Register from "./pages/Register";
+
 import Overview from "./pages/admin/Overview";
 import ManageTrips from "./pages/admin/ManageTrips";
-import { BookingFollowUp, GuideApprovals, ManageCategories } from "./pages/admin/AdminOperations";
+
+import AuthLayout from "./components/AuthLayout";
+
+import {
+  GuideApprovals,
+  ManageCategories,
+} from "./pages/admin/AdminOperations";
+import GuideOverview from "./pages/guide/GuideOverview";
+import GuideProfile from "./pages/guide/GuideProfile";
+
+import Explore from "./pages/Explore";
+import DestinationDetails from "./pages/DestinationDetails";
 
 function PublicLayout() {
   return (
@@ -36,15 +46,19 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/explore" element={<Navigate to="/#destinations" replace />} />
-          <Route path="/explore/:destinationId" element={<DestinationDetails />} />
-          <Route path="/trips" element={<Trips />} />
-          <Route path="/trips/:tripId" element={<BackendTripDetails />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/checkout/:tripId" element={<Checkout />} />
+          <Route path="/guides" element={<Guides />} />
+          <Route path="/guides/:guideId" element={<GuideDetails />} />
+
           <Route path="/tours" element={<Tours />} />
           <Route path="/tours/:tourId" element={<TourDetails />} />
-          <Route path="/checkout/:tripId" element={<Checkout />} />
+          <Route path="/trips" element={<Trips />} />
+        </Route>
+
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
         </Route>
 
         <Route path="/guide" element={<GuideLayout />}>
@@ -52,14 +66,17 @@ export default function App() {
           <Route path="profile" element={<GuideProfile />} />
         </Route>
 
-        <Route path="/login" element={<Login />} />
+        <Route path="/explore" element={<Explore />} />
+        <Route
+          path="/explore/:destinationId"
+          element={<DestinationDetails />}
+        />
 
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Overview />} />
           <Route path="trips" element={<ManageTrips />} />
           <Route path="categories" element={<ManageCategories />} />
           <Route path="guides" element={<GuideApprovals />} />
-          <Route path="bookings" element={<BookingFollowUp />} />
           <Route path="*" element={<p>Coming soon</p>} />
         </Route>
       </Routes>
