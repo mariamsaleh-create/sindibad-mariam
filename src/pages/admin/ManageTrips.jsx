@@ -9,7 +9,7 @@ const fields = [
   ["startDate", "Start date", "datetime-local"],
   ["endDate", "End date", "datetime-local"],
   ["maxParticipants", "Maximum participants", "number"],
-  ["pricePerPerson", "Price per person", "number"],
+  ["pricePerPerson", "Trip price", "number"],
 ];
 
 function formatTripDate(value) {
@@ -69,7 +69,7 @@ export default function ManageTrips() {
       [draft.startDate, "Start date"],
       [draft.endDate, "End date"],
       [draft.maxParticipants, "Maximum participants"],
-      [draft.pricePerPerson, "Price per person"],
+      [draft.pricePerPerson, "Trip price"],
       [draft.categoryId, "Category"],
       [draft.description, "Description"],
     ];
@@ -101,7 +101,7 @@ export default function ManageTrips() {
       showSindibadAlert({
         icon: "warning",
         title: "Invalid trip details",
-        text: "Check the participants and price values. Price must be a whole number.",
+        text: "Check the participants and price values. Trip price must be greater than zero.",
       });
       return;
     }
@@ -172,7 +172,7 @@ export default function ManageTrips() {
       {loading && <p role="status">Loading trips…</p>}
       {!loading && !error && !shown.length && <p>No matching trips.</p>}
       {shown.length > 0 && <div className="ad-table-wrap"><table className="ad-table">
-        <thead><tr>{["Trip", "Start / End", "Price per person", "Capacity", "Status", "Actions"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+        <thead><tr>{["Trip", "Start / End", "Trip price", "Capacity", "Status", "Actions"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{shown.map((trip) => <tr key={trip.tripId}>
           <td><strong>{trip.title}</strong><p className="ad-muted">{trip.categoryName} · {trip.guideName}</p></td>
           <td>{formatTripDate(trip.startDate)}<br />{formatTripDate(trip.endDate)}</td>
