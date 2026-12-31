@@ -5,6 +5,32 @@
   background: var(--bg);
 }
 
+.tour-detail-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-position: center;
+  background-size: cover;
+}
+
+.tour-detail-page .dd-hero-content {
+  min-height: 520px;
+}
+
+.tours-list-header {
+  padding-bottom: 8px;
+}
+
+.tours-list-header h1 {
+  font-size: clamp(26px, 3.5vw, 36px);
+  line-height: 1.15;
+  margin-top: 8px;
+}
+
+.tours-list-header .tours-keyword-search {
+  align-self: end;
+}
+
 .tours-intro {
   background: var(--navy);
   color: #fff;

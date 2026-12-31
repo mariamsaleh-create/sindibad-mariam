@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { getTrips, getTrip, getTripImage } from "../services/trips";
 import { showSindibadAlert } from "../utils/sindibadAlert";
+import "./Home.css";
 import "./Tours.css";
 import "./DestinationDetails.css";
 
@@ -124,14 +125,14 @@ export default function Tours() {
 
   return (
     <main className="tours-page">
-      <header className="tours-intro">
-        <div className="container tours-intro-layout">
+      <section className="section container tours-list-header">
+        <div className="sec-head">
           <div>
             <h1>{text("اختَر رحلتك في الأردن", "Find your Jordan tour")}</h1>
             <p>
               {text(
-                "ابحث بكلمة من عنوان الرحلة.",
-                "Search for a word in the trip title.",
+                "استكشف الرحلات القادمة واختر التجربة اللي بتناسبك.",
+                "Explore upcoming trips and find the experience that suits you.",
               )}
             </p>
           </div>
@@ -166,7 +167,7 @@ export default function Tours() {
             </div>
           </form>
         </div>
-      </header>
+      </section>
 
       <section
         className="container tours-results"
@@ -185,7 +186,7 @@ export default function Tours() {
               )}
             </p>
             {trips.length ? (
-              <div className="tours-grid">
+              <div className="cards3 tours-grid">
                 {trips.map((trip) => (
                   <Link
                     className="card dd-expedition tours-card"
@@ -199,17 +200,17 @@ export default function Tours() {
                   >
                     <div className="trip-img" style={{ backgroundImage: `url("${getTripImage(trip)}")` }}>
                       {trip.startDate && (
-                        <span className="tours-date-tag">
+                        <span className="date tours-date-tag">
                           {date(trip.startDate)}
                         </span>
                       )}
                       {trip.maxParticipants != null && (
-                        <span className="tours-seats-tag">
+                        <span className="seats tours-seats-tag">
                           {text("حتى", "Up to")} {trip.maxParticipants} {text("مسافرين", "guests")}
                         </span>
                       )}
                       {trip.pricePerPerson != null && (
-                        <span className="tours-price-tag">
+                        <span className="price-tag tours-price-tag">
                           <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}
                         </span>
                       )}
@@ -225,7 +226,7 @@ export default function Tours() {
                       {trip.startDate && <p className="stops">{text("الانطلاق", "Starts")} · {date(trip.startDate)}</p>}
                       {trip.guideName && (
                         <div className="tours-guide">
-                          <span className="tours-avatar">{trip.guideName.trim().split(/\s+/).map((word) => word[0]).slice(0, 2).join("")}</span>
+                          <span className="avatar tours-avatar">{trip.guideName.trim().split(/\s+/).map((word) => word[0]).slice(0, 2).join("")}</span>
                           <span><strong><bdi>{trip.guideName}</bdi></strong><small>{text("المرشد", "Guide")}</small></span>
                         </div>
                       )}
@@ -265,6 +266,64 @@ export default function Tours() {
   );
 }
 
+function TourActions({ tourId, isArabic }) {
+  const key = `sindibad:saved-tour:${tourId}`;
+  const [saved, setSaved] = useState(
+    () => typeof window !== "undefined" && window.localStorage.getItem(key) === "true",
+  );
+  const text = (ar, en) => (isArabic ? ar : en);
+
+  function toggleSave() {
+    const next = !saved;
+    window.localStorage.setItem(key, String(next));
+    setSaved(next);
+    void showSindibadAlert({
+      icon: "success",
+      title: next ? text("تم الحفظ", "Saved") : text("تمت الإزالة", "Removed"),
+      text: next
+        ? text("تم حفظ الرحلة.", "The trip was saved.")
+        : text("تمت إزالة الرحلة من المحفوظات.", "The trip was removed from saved items."),
+      isArabic,
+    });
+  }
+
+  async function share() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        void showSindibadAlert({
+          icon: "success",
+          title: text("تم النسخ", "Link copied"),
+          text: text("تم نسخ رابط الرحلة.", "The trip link was copied."),
+          isArabic,
+        });
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        void showSindibadAlert({
+          icon: "warning",
+          title: text("تعذّرت المشاركة", "Sharing unavailable"),
+          text: text("انسخ رابط الصفحة للمشاركة.", "Copy the page URL to share this trip."),
+          isArabic,
+        });
+      }
+    }
+  }
+
+  return (
+    <div className="dd-actions">
+      <button type="button" onClick={toggleSave} aria-label={text("حفظ الرحلة", "Save trip")} aria-pressed={saved}>
+        {saved ? "♥" : "♡"}
+      </button>
+      <button type="button" onClick={share} aria-label={text("مشاركة الرحلة", "Share trip")}>
+        ↗
+      </button>
+    </div>
+  );
+}
+
 export function TourDetails() {
   const { isArabic, language, formatMoney } = useSettings();
   const text = (ar, en) => (isArabic ? ar : en);
@@ -286,65 +345,99 @@ export function TourDetails() {
     if (value == null || value === "") return "";
     return formatMoney(value) ?? `${value} USD`;
   }
-  const facts = trip ? [
-    trip.startDate && { label: text("موعد الانطلاق", "Starts"), value: date(trip.startDate) },
-    trip.endDate && { label: text("موعد الانتهاء", "Ends"), value: date(trip.endDate) },
-    trip.guideName && { label: text("المرشد", "Guide"), value: trip.guideName },
-    trip.maxParticipants != null && { label: text("الحد الأقصى للمجموعة", "Maximum group size"), value: new Intl.NumberFormat(language).format(trip.maxParticipants) },
-    trip.tripStatus && { label: text("حالة الرحلة", "Status"), value: trip.tripStatus },
-  ].filter(Boolean) : [];
+  const facts = trip
+    ? [
+        ["◷", text("موعد الانطلاق", "Starts"), trip.startDate && date(trip.startDate)],
+        ["◷", text("موعد الانتهاء", "Ends"), trip.endDate && date(trip.endDate)],
+        ["△", text("الحد الأقصى للمجموعة", "Maximum group size"), trip.maxParticipants != null && new Intl.NumberFormat(language).format(trip.maxParticipants)],
+        ["✓", text("المقاعد المتاحة", "Available seats"), trip.availableSeats != null && new Intl.NumberFormat(language).format(trip.availableSeats)],
+        ["◈", text("السعر", "Price"), trip.pricePerPerson != null && `${displayPrice(trip.pricePerPerson)} / ${text("شخص", "person")}`],
+      ].filter(([, , value]) => value)
+    : [];
+
   return (
-    <main className="tours-page">
-      <div className="container tours-detail">
-        <Link
-          className="tours-link"
-          to={keyword ? "/tours?" + new URLSearchParams({ keyword }) : "/tours"}
-        >
-          {text("العودة للنتائج", "Back to results")}
-        </Link>
-        <RequestState {...result} text={text} />
-        {result.status === "ready" && trip && (
-          <article className="tours-detail-card">
+    <main className="dd-page ex-directory tour-detail-page">
+      <RequestState {...result} text={text} isArabic={isArabic} />
+      {result.status === "ready" && trip && (
+        <>
+          <header className="dd-hero">
             <div
-              className="tours-detail-hero"
-              style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 16, 28, .12) 20%, rgba(8, 16, 28, .92) 100%), url("${getTripImage(trip)}")` }}
-            >
-              <div className="tours-detail-hero-content">
-                <p className="tours-meta">{trip.categoryName || text("رحلة سياحية", "Jordan experience")}</p>
+              className="tour-detail-image"
+              style={{ backgroundImage: `url("${getTripImage(trip)}")` }}
+              aria-hidden="true"
+            />
+            <div className="dd-container dd-hero-content">
+              <nav aria-label="Breadcrumb">
+                <Link to="/">{text("الرئيسية", "Home")}</Link>
+                <span>/</span>
+                <Link to={keyword ? "/tours?" + new URLSearchParams({ keyword }) : "/tours"}>
+                  {text("الرحلات", "Tours")}
+                </Link>
+                <span>/</span>
+                <span aria-current="page"><bdi>{trip.title}</bdi></span>
+              </nav>
+              <TourActions tourId={trip.tripId} isArabic={isArabic} />
+              <div className="dd-hero-copy">
+                <p className="dd-hero-label">
+                  <span>{trip.categoryName || text("رحلة سياحية", "Jordan experience")}</span>
+                  {trip.guideName || text("مرشد محلي", "Local guide")}
+                </p>
                 <h1><bdi>{trip.title}</bdi></h1>
-                {trip.description && <p className="tours-detail-hero-copy"><bdi>{trip.description}</bdi></p>}
-                {trip.pricePerPerson != null && (
-                  <span className="tours-detail-price">
-                    <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("للشخص", "person")}
-                  </span>
-                )}
+                {trip.description && <p><bdi>{trip.description}</bdi></p>}
+                <ul className="dd-stats">
+                  {trip.tripStatus && <li><span>◆</span> <bdi>{trip.tripStatus}</bdi></li>}
+                  {trip.pricePerPerson != null && <li><span>◈</span> {text("السعر", "Price")} <bdi>{displayPrice(trip.pricePerPerson)}</bdi> / {text("شخص", "person")}</li>}
+                  {trip.availableSeats != null && <li><span>◷</span> {text("المقاعد المتاحة", "Available seats")} <bdi>{trip.availableSeats}</bdi></li>}
+                </ul>
               </div>
             </div>
+          </header>
+
+          <div className="dd-container">
             {facts.length > 0 && (
-              <dl className="tours-detail-facts">
-                {facts.map((fact) => (
-                  <div key={fact.label}>
-                    <dt>{fact.label}</dt>
-                    <dd><bdi>{fact.value}</bdi></dd>
+              <dl className="card dd-facts" style={{ "--dd-facts": facts.length }}>
+                {facts.map(([icon, label, value]) => (
+                  <div key={label}>
+                    <span aria-hidden="true">{icon}</span>
+                    <div><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>
                   </div>
                 ))}
               </dl>
             )}
-            {trip.description && (
-              <section className="tours-detail-about">
-                <p className="tours-meta">{text("عن الرحلة", "About this trip")}</p>
-                <h2><bdi>{trip.title}</bdi></h2>
-                <p><bdi>{trip.description}</bdi></p>
-              </section>
-            )}
-            {trip.tripImageUrl && (
-              <p className="tours-detail-credit" role="note">
-                {text("الصورة المرفوعة متاحة لهذه الرحلة.", "A custom image is available for this trip.")}
-              </p>
-            )}
-          </article>
-        )}
-      </div>
+            <div className="dd-layout">
+              <div className="dd-main">
+                <section>
+                  <div className="dd-heading">
+                    <p className="eyebrow">{text("عن الرحلة", "About this trip")}</p>
+                    <h2><bdi>{trip.title}</bdi></h2>
+                  </div>
+                  <p className="dd-copy"><bdi>{trip.description || text("تفاصيل الرحلة ستتوفر قريباً.", "Trip details will be available soon.")}</bdi></p>
+                </section>
+                <section>
+                  <div className="dd-heading">
+                    <p className="eyebrow">{text("التفاصيل", "Trip details")}</p>
+                    <h2>{text("معلومات الرحلة", "Journey information")}</h2>
+                  </div>
+                  <div className="dd-three">
+                    {trip.startDate && <article className="card card-body"><h3>{text("الانطلاق", "Departure")}</h3><p className="dd-copy"><bdi>{date(trip.startDate)}</bdi></p></article>}
+                    {trip.endDate && <article className="card card-body"><h3>{text("العودة", "Return")}</h3><p className="dd-copy"><bdi>{date(trip.endDate)}</bdi></p></article>}
+                    {trip.guideName && <article className="card card-body"><h3>{text("المرشد", "Guide")}</h3><p className="dd-copy"><bdi>{trip.guideName}</bdi></p></article>}
+                  </div>
+                </section>
+              </div>
+              <aside className="dd-sidebar">
+                <div className="card dd-booking">
+                  <p className="dd-book-price">{text("السعر من ", "From ")}<strong>{displayPrice(trip.pricePerPerson)}</strong> / {text("شخص", "person")}</p>
+                  <p className="meta">{text("السعر حسب بيانات الرحلة.", "Price based on the trip data.")}</p>
+                  <div className="dd-estimate"><span>{text("المقاعد المتاحة", "Available seats")}</span><output>{trip.availableSeats ?? "—"}</output></div>
+                  <Link className="btn btn-blue" to={`/checkout/${trip.tripId}`}>{text("احجز مقعدك", "Reserve Your Seat")}</Link>
+                  <Link className="btn dd-outline" to="/contact">{text("اسأل مختصاً", "Ask a Specialist")}</Link>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </>
+      )}
     </main>
   );
 }
